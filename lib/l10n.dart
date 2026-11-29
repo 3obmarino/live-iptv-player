@@ -247,6 +247,8 @@ const _da = <String, String>{
   'Last updated {t}': 'Senest opdateret {t}',
   'Never updated': 'Aldrig opdateret',
   'Refresh now': 'Opdater nu',
+  'Last attempt failed: {e}': 'Sidste forsøg mislykkedes: {e}',
+  'next update {t}': 'næste opdatering {t}',
   'Updating…': 'Opdaterer…',
   'Refresh frequency': 'Opdateringsfrekvens',
   'Time shift': 'Tidsforskydning',

@@ -91,11 +91,11 @@ class _EpgSettingsScreenState extends State<EpgSettingsScreen> {
           final next = s.nextEpgRefresh;
           var refreshSub = last == null ? tr('Never updated') : tr('Last updated {t}', {'t': fmtDateTime(last)});
           if (!s.epgLoading && s.epgError != null) {
-            refreshSub += '\nLast attempt failed: ${s.epgError}';
+            refreshSub += '\n${tr('Last attempt failed: {e}', {'e': s.epgError!})}';
           }
           final freqSub = tr(epgFrequencies[s.settings.epgRefreshHours] ?? '') +
               (next != null && s.settings.epgEnabled
-                  ? '  ·  next update ${fmtDateTime(next.isBefore(DateTime.now()) ? DateTime.now() : next)}'
+                  ? '  ·  ${tr('next update {t}', {'t': fmtDateTime(next.isBefore(DateTime.now()) ? DateTime.now() : next)})}'
                   : '');
           return ListView(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
@@ -113,7 +113,7 @@ class _EpgSettingsScreenState extends State<EpgSettingsScreen> {
                     ? const SizedBox(
                         width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.refresh),
-                title: Text(s.epgLoading ? 'Updating…' : 'Refresh now'),
+                title: Text(s.epgLoading ? tr('Updating…') : tr('Refresh now')),
                 subtitle: Text(refreshSub),
                 onTap: _refreshNow,
               ),

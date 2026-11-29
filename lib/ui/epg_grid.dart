@@ -51,7 +51,7 @@ class _EpgGridState extends State<EpgGrid> {
       }
     });
     _timer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) setState(() {});
+      if (mounted) setState(_keepWindowCurrent);
     });
   }
 
@@ -64,7 +64,25 @@ class _EpgGridState extends State<EpgGrid> {
     super.dispose();
   }
 
+  /// The guide covers a fixed 30-hour window from when it was opened. When
+  /// the app stays open for long (or the PC slept overnight) that window is
+  /// in the past: move it to now, keeping what's on screen in place, or
+  /// jump to now if the view itself was in the past.
+  void _keepWindowCurrent() {
+    final now = DateTime.now();
+    if (now.difference(_start) < const Duration(hours: 6)) return;
+    final newStart = DateTime(now.year, now.month, now.day, now.hour)
+        .subtract(const Duration(hours: 2));
+    final shiftPx = newStart.difference(_start).inMinutes * ppm;
+    _start = newStart;
+    if (!_h.hasClients) return;
+    final viewed = _h.offset - shiftPx;
+    final nowX = _xFor(now.millisecondsSinceEpoch) - 30 * ppm;
+    _h.jumpTo(viewed < nowX - 60 * ppm ? math.max(0, nowX) : viewed);
+  }
+
   void _jumpToNow() {
+    setState(_keepWindowCurrent);
     final x = _xFor(DateTime.now().millisecondsSinceEpoch) - 30 * ppm;
     _h.animateTo(math.max(0, x),
         duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
