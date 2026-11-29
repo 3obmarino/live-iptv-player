@@ -11,7 +11,7 @@ import 'package:window_manager/window_manager.dart';
 import '../app_state.dart';
 import '../diag.dart';
 import '../player_core.dart'
-    show videoConfig, tuneForLive, streamStarted, newPlayer, attachPlayerLog;
+    show videoConfig, tuneForLive, streamStarted, newPlayer, attachPlayerLog, qualityBadges;
 import '../models.dart' show Channel;
 import 'common.dart';
 import '../l10n.dart';
