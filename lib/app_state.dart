@@ -166,10 +166,10 @@ class AppState extends ChangeNotifier {
         for (final c in (cj['categories'] as List? ?? const []))
           Category.fromJson((c as Map).cast<String, dynamic>())
       ];
-      channels = inProviderOrder([
+      channels = [
         for (final c in (cj['channels'] as List? ?? const []))
           Channel.fromJson((c as Map).cast<String, dynamic>())
-      ]);
+      ];
     }
     if (!_bg) LogoCache.prefetch(channels.map((c) => c.logo));
     final cached = await readEpgCache(Store.file('epg_${p.id}.json').path);

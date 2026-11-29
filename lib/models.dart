@@ -245,16 +245,3 @@ class Settings {
     ..language = j['language'] as String? ?? 'auto';
 }
 
-
-/// Puts channels in the provider's own channel-number order (the order the
-/// provider's panel and apps like TiviMate show), keeping the received order
-/// for equal or missing numbers. Lists without numbers are left as they are.
-List<Channel> inProviderOrder(List<Channel> list) {
-  if (!list.any((c) => c.number > 0)) return list;
-  final idx = {for (var i = 0; i < list.length; i++) list[i]: i};
-  int key(Channel c) => c.number > 0 ? c.number : 1 << 30;
-  return [...list]..sort((a, b) {
-      final d = key(a).compareTo(key(b));
-      return d != 0 ? d : idx[a]!.compareTo(idx[b]!);
-    });
-}
