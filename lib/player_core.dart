@@ -244,3 +244,18 @@ Future<void> tuneForLive(Player player) async {
     } catch (_) {}
   }
 }
+
+
+/// FHD / 25 FPS / STEREO from mpv's own status events. (Reading mpv
+/// properties directly blocks the UI thread while a stream connects.)
+List<String> qualityBadges(Player player) {
+  final st = player.state;
+  final h = st.videoParams.h ?? 0;
+  final fps = st.track.video.fps ?? 0;
+  final ch = st.audioParams.channelCount ?? 0;
+  return <String>[
+    if (h >= 2000) 'UHD' else if (h >= 1000) 'FHD' else if (h >= 700) 'HD' else if (h > 0) 'SD',
+    if (fps > 0) '${fps.round()} FPS',
+    if (ch == 1) 'MONO' else if (ch == 2) 'STEREO' else if (ch == 6) '5.1' else if (ch == 8) '7.1' else if (ch > 2) '$ch CH',
+  ];
+}

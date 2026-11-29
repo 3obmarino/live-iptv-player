@@ -88,6 +88,9 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     _controller = VideoController(_player, configuration: videoConfig());
     attachPlayerLog(_player, _controller, _subs, 'p$_playerGen');
     _subs.add(_player.stream.error.listen(_onError));
+    // Quality tags (FHD / STEREO) appear once the stream reports them.
+    _subs.add(_player.stream.videoParams.listen((_) { if (mounted) setState(() {}); }));
+    _subs.add(_player.stream.audioParams.listen((_) { if (mounted) setState(() {}); }));
     _subs.add(_player.stream.completed.listen((done) {
       if (done) _scheduleRetry('The stream ended');
     }));
@@ -559,6 +562,24 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(color: Colors.white70, fontSize: 15)),
+                            if (qualityBadges(_player).isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Wrap(spacing: 8, children: [
+                                  for (final b in qualityBadges(_player))
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: kAccent.withOpacity(0.18),
+                                        borderRadius: BorderRadius.circular(5),
+                                        border: Border.all(color: kAccent.withOpacity(0.55)),
+                                      ),
+                                      child: Text(b,
+                                          style: const TextStyle(
+                                              color: kAccent, fontSize: 12, fontWeight: FontWeight.w700)),
+                                    ),
+                                ]),
+                              ),
                           ],
                         ),
                       ),
