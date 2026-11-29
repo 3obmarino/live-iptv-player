@@ -58,6 +58,11 @@ class EpgData {
 
   bool get isEmpty => byId.isEmpty;
 
+  /// When the last programme in the guide ends (epoch ms), 0 when empty.
+  late final int lastStop = byId.values
+      .where((l) => l.isNotEmpty)
+      .fold<int>(0, (m, l) => l.last.stop > m ? l.last.stop : m);
+
   List<Programme> forChannel(Channel c) {
     return _memo.putIfAbsent(c.id, () {
       if (c.epgId.isNotEmpty) {

@@ -11,6 +11,7 @@ import 'secure_store.dart';
 import 'logo_cache.dart';
 import 'storage.dart';
 import 'l10n.dart';
+import 'diag.dart';
 
 /// Single app-wide state object. Widgets listen with ListenableBuilder.
 class AppState extends ChangeNotifier {
@@ -294,6 +295,16 @@ class AppState extends ChangeNotifier {
     }
     // Never loaded: always fetch once, even if auto refresh is disabled.
     if (_epgRaw.isEmpty && p.epgUpdated == null) return true;
+    // The guide is running out (providers often send only a day or so):
+    // fetch a new one now instead of waiting for the regular refresh. This
+    // also covers a PC that slept past the end of the guide.
+    if (settings.epgRefreshHours > 0 &&
+        (p.epgUpdated == null ||
+            DateTime.now().difference(p.epgUpdated!) > const Duration(hours: 2)) &&
+        _epgRaw.lastStop <
+            DateTime.now().add(const Duration(hours: 6)).millisecondsSinceEpoch) {
+      return true;
+    }
     final next = nextEpgRefresh;
     return next != null && !DateTime.now().isBefore(next);
   }
@@ -377,6 +388,8 @@ class AppState extends ChangeNotifier {
       if (data.isEmpty) {
         throw Exception(tr('The EPG contained no programmes for your channels'));
       }
+      Diag.log('EPG refreshed: ${data.byId.length} channel(s), guide until '
+          '${DateTime.fromMillisecondsSinceEpoch(data.lastStop)}');
       await Store.writeString('epg_${p.id}.json', await encodeEpg(data));
       p.epgUpdated = DateTime.now();
       if (p.id == activeId) {
@@ -387,6 +400,7 @@ class AppState extends ChangeNotifier {
       return null;
     } catch (e) {
       epgError = describeError(e);
+      Diag.log('EPG refresh failed: $epgError');
       return epgError;
     } finally {
       epgLoading = false;
