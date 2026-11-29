@@ -116,7 +116,7 @@ Future<PlaylistResult> loadXtream(Profile p, String ua) async {
     }
   }
   if (channels.isEmpty) throw ApiException(tr('No live channels were returned'));
-  return PlaylistResult(categories, channels, expDate: exp);
+  return PlaylistResult(categories, inProviderOrder(channels), expDate: exp);
 }
 
 Future<PlaylistResult> loadM3u(Profile p, String ua) async {
