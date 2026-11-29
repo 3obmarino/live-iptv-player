@@ -430,7 +430,7 @@ class _TvHomeState extends State<TvHome> {
     // hold the microphone on the keyboard or remote; the TV keyboard (Gboard)
     // writes what you say into the field. Our own speech call never got its
     // answer back on Google TV.
-    var text = await Voice.type(tr('Search channels or programmes'), _searchQuery,
+    var text = await Voice.type(tr('Search channels or programmes'), '',
         hint: tr('Type, or hold the mic on the keyboard to speak'));
     Diag.log('search typed: ${text == null ? 'cancelled' : '"$text"'}');
     text = text?.trim();
@@ -452,6 +452,8 @@ class _TvHomeState extends State<TvHome> {
     }
     setState(() {
       _cat = _catSel;
+      // Leaving the search clears it: the menu says just "Search" again.
+      _searchQuery = '';
       _rebuildList();
     });
     _openGuide();
