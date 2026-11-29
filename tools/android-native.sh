@@ -46,3 +46,8 @@ else:
 open(p, 'w').write(s)
 PYEOF
 grep -c BootReceiver $M
+
+# The player (mpv) can block for a moment while a stream opens. Since Flutter
+# 3.29 Dart runs on Android's main thread, so such a wait froze input and
+# Android showed "not responding". Keep Dart on its own thread.
+sed -i 's|</application>|    <meta-data android:name="io.flutter.embedding.android.DisableMergedPlatformUIThread" android:value="true"/>\n    </application>|' $M
