@@ -129,6 +129,20 @@ const _da = <String, String>{
   'Starts now on {c}': 'Starter nu på {c}',
   'Watch now': 'Se nu',
 
+  'LiveTV Player may not use the microphone. Allow it in Settings > Apps > LiveTV Player > Permissions.':
+      'LiveTV Player må ikke bruge mikrofonen. Tillad det i Indstillinger > Apps > LiveTV Player > Tilladelser.',
+  'Voice search is not available on this device. Type instead.':
+      'Stemmesøgning findes ikke på denne enhed. Skriv i stedet.',
+  'No internet connection for voice search.': 'Ingen internetforbindelse til stemmesøgning.',
+  "Didn't catch that. Press the mic and try again.": 'Det blev ikke hørt. Tryk på mikrofonen og prøv igen.',
+  'Listening… say a channel or programme': 'Lytter… sig en kanal eller et program',
+  'Recent searches': 'Seneste søgninger',
+  'Clear history': 'Ryd historik',
+  'Remove': 'Fjern',
+  'Search for channels and programmes': 'Søg efter kanaler og programmer',
+  'Speak': 'Tal',
+  'No recent searches': 'Ingen seneste søgninger',
+
   // ---------------------------------------------------------------- player
   'Could not play this channel': 'Kanalen kunne ikke afspilles',
   "This channel isn't responding right now. Try again in a moment, or pick another channel.":

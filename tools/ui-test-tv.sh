@@ -78,12 +78,22 @@ fresh
 key KEYCODE_BACK 3; key KEYCODE_BACK 3          # guide, then sidebar
 key KEYCODE_DPAD_UP 1; key KEYCODE_DPAD_UP 2   # All channels -> Favourites -> Search
 shot G1_sidebar_search
-key KEYCODE_DPAD_CENTER 4                       # opens the text field
-shot G2_search_field
+key KEYCODE_DPAD_CENTER 4                       # opens the search page (mic focused)
+shot G2_search_page
+key KEYCODE_DPAD_CENTER 5                       # mic: in-app speech (emulator: permission prompt / no recognizer)
+shot G2b_mic
+key KEYCODE_BACK 2                              # dismiss a permission prompt if shown
+shot G2c_after_mic
+key KEYCODE_DPAD_RIGHT 1; key KEYCODE_DPAD_CENTER 4   # search field -> text dialog
+shot G2d_search_field
 adb shell input text "Sport"; sleep 2
 shot G3_typed
 key KEYCODE_ENTER 5
 shot G4_results
+# again: the search now shows under Recent searches
+key KEYCODE_BACK 3; key KEYCODE_BACK 3; key KEYCODE_DPAD_UP 1; key KEYCODE_DPAD_UP 2
+key KEYCODE_DPAD_CENTER 4
+shot G5_recent
 
 adb logcat -d > "$OUT/logcat_full.txt" || true
 # Android's freeze ("not responding") reports with the blocking stack traces

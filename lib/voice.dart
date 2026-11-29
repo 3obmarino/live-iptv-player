@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'epg.dart';
@@ -10,33 +11,56 @@ import 'models.dart';
 /// Google TV). Nothing is recorded by the app itself.
 class Voice {
   static const _ch = MethodChannel('livetv/boot');
-  static bool? _available;
+  static bool _handler = false;
 
-  static Future<bool> available() async {
-    if (!Platform.isAndroid) return false;
-    try {
-      return _available ??= await _ch.invokeMethod<bool>('voiceAvailable') ?? false;
-    } catch (_) {
-      return _available = false;
-    }
-  }
+  /// What has been heard so far while listening (live text).
+  static final partial = ValueNotifier<String>('');
 
-  /// Listens once and returns what was said, or null.
-  static Future<String?> listen() async {
-    if (!await available()) return null;
-    try {
-      final text = await _ch.invokeMethod<String>('voiceSearch', {
-        'language': L10n.isDanish ? 'da-DK' : null,
-        'prompt': tr('Say a channel name'),
-      });
-      final t = text?.trim();
-      return (t == null || t.isEmpty) ? null : t;
-    } catch (_) {
+  /// ready | speaking | processing | '' (idle)
+  static final state = ValueNotifier<String>('');
+
+  static void _ensureHandler() {
+    if (_handler) return;
+    _handler = true;
+    _ch.setMethodCallHandler((call) async {
+      if (call.method == 'voicePartial') partial.value = '${call.arguments ?? ''}';
+      if (call.method == 'voiceState') state.value = '${call.arguments ?? ''}';
       return null;
+    });
+  }
+
+  static Future<bool> available() async => Platform.isAndroid;
+
+  /// Listens with the device's speech recognizer inside the app (asks for
+  /// the microphone the first time). Returns the text, or a message in
+  /// [VoiceResult.error] that can be shown to the user.
+  static Future<VoiceResult> listenFull() async {
+    if (!Platform.isAndroid) return const VoiceResult(null, 'unavailable');
+    _ensureHandler();
+    partial.value = '';
+    state.value = 'starting';
+    try {
+      final m = await _ch.invokeMapMethod<String, Object?>('listen', {
+        'language': L10n.isDanish ? 'da-DK' : null,
+      });
+      final text = (m?['text'] as String?)?.trim();
+      final err = m?['error'] as String?;
+      if (text != null && text.isNotEmpty) return VoiceResult(text, null);
+      return VoiceResult(null, err ?? 'e7');
+    } catch (_) {
+      return const VoiceResult(null, 'unavailable');
+    } finally {
+      state.value = '';
     }
   }
 
-  /// Text entry fallback (native dialog on TV) for when voice isn't there.
+  /// Same as [listenFull] but just the text (phone search field).
+  static Future<String?> listen() async => (await listenFull()).text;
+
+  static Future<void> stop() => _ch.invokeMethod<void>('stopListening').catchError((_) {});
+  static Future<void> cancel() => _ch.invokeMethod<void>('cancelListening').catchError((_) {});
+
+  /// Text entry in the Android input dialog (TV keyboard).
   static Future<String?> type(String label, String text, {String? hint}) async {
     try {
       return await _ch.invokeMethod<String>(
@@ -45,6 +69,21 @@ class Voice {
       return null;
     }
   }
+
+  /// A friendly message for an error code from [listenFull].
+  static String message(String code) => switch (code) {
+        'permission' || 'e9' => tr('LiveTV Player may not use the microphone. Allow it in Settings > Apps > LiveTV Player > Permissions.'),
+        'unavailable' => tr('Voice search is not available on this device. Type instead.'),
+        'e2' || 'e1' => tr('No internet connection for voice search.'),
+        'cancelled' => '',
+        _ => tr('Didn\'t catch that. Press the mic and try again.'),
+      };
+}
+
+class VoiceResult {
+  const VoiceResult(this.text, this.error);
+  final String? text;
+  final String? error;
 }
 
 /// Channel names often differ a bit from what is spoken ("dr 1" vs "DR1",

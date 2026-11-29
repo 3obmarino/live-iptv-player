@@ -12,6 +12,7 @@ import '../ui/common.dart';
 import '../ui/menu_screen.dart';
 import '../updater.dart';
 import 'tv_guide.dart';
+import 'tv_search.dart';
 import '../l10n.dart';
 import '../voice.dart';
 import '../reminders.dart';
@@ -426,12 +427,11 @@ class _TvHomeState extends State<TvHome> {
   /// keyboard instead.
 
   Future<void> _search() async {
-    // Like Nuvio and other TV apps: an ordinary Android text field. To speak,
-    // hold the microphone on the keyboard or remote; the TV keyboard (Gboard)
-    // writes what you say into the field. Our own speech call never got its
-    // answer back on Google TV.
-    var text = await Voice.type(tr('Search channels or programmes'), '',
-        hint: tr('Type, or hold the mic on the keyboard to speak'));
+    // Like Nuvio: own search page with a mic button left of the field
+    // (in-app speech recognizer, words appear while you speak), typing via
+    // the Android input dialog, and recent searches.
+    var text = await Navigator.of(context)
+        .push<String>(MaterialPageRoute(builder: (_) => const TvSearchPage()));
     Diag.log('search typed: ${text == null ? 'cancelled' : '"$text"'}');
     text = text?.trim();
     if (!mounted || text == null || text.isEmpty) return;

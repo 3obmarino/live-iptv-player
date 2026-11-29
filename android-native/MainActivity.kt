@@ -12,6 +12,10 @@ import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import android.speech.RecognizerIntent
+import android.speech.RecognitionListener
+import android.speech.SpeechRecognizer
+import android.content.pm.PackageManager
+import android.Manifest
 import java.io.File
 import android.os.Build
 import android.provider.Settings
@@ -20,6 +24,71 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var channel: MethodChannel? = null
+
+    // ---- In-app speech recognition (like TiviMate / Android TV apps):
+    // SpeechRecognizer streams partial text back while you speak.
+    private var recognizer: SpeechRecognizer? = null
+    private var listenResult: MethodChannel.Result? = null
+    private var pendingListen: Pair<String?, MethodChannel.Result>? = null
+    private val micRequest = 4713
+
+    private fun finishListen(m: Map<String, Any?>) {
+        listenResult?.success(m)
+        listenResult = null
+        try { recognizer?.destroy() } catch (_: Exception) {}
+        recognizer = null
+    }
+
+    private fun startListening(language: String?, result: MethodChannel.Result) {
+        finishListen(mapOf("error" to "cancelled"))
+        listenResult = result
+        val r = try {
+            SpeechRecognizer.createSpeechRecognizer(this)
+        } catch (e: Exception) {
+            finishListen(mapOf("error" to "unavailable")); return
+        }
+        recognizer = r
+        r.setRecognitionListener(object : RecognitionListener {
+            override fun onResults(b: android.os.Bundle?) {
+                val t = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                finishListen(mapOf("text" to t))
+            }
+            override fun onPartialResults(b: android.os.Bundle?) {
+                val t = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                if (!t.isNullOrEmpty()) channel?.invokeMethod("voicePartial", t)
+            }
+            override fun onError(error: Int) { finishListen(mapOf("error" to "e$error")) }
+            override fun onReadyForSpeech(p: android.os.Bundle?) { channel?.invokeMethod("voiceState", "ready") }
+            override fun onBeginningOfSpeech() { channel?.invokeMethod("voiceState", "speaking") }
+            override fun onEndOfSpeech() { channel?.invokeMethod("voiceState", "processing") }
+            override fun onRmsChanged(v: Float) {}
+            override fun onBufferReceived(b: ByteArray?) {}
+            override fun onEvent(t: Int, b: android.os.Bundle?) {}
+        })
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            if (!language.isNullOrEmpty()) putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+        }
+        try {
+            r.startListening(intent)
+        } catch (e: Exception) {
+            finishListen(mapOf("error" to "unavailable"))
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == micRequest) {
+            val p = pendingListen ?: return
+            pendingListen = null
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) startListening(p.first, p.second)
+            else p.second.success(mapOf("error" to "permission"))
+        }
+    }
+
     private var voiceResult: MethodChannel.Result? = null
     private val voiceRequest = 4711
     private var pickResult: MethodChannel.Result? = null
@@ -82,7 +151,8 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "livetv/boot")
+        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "livetv/boot")
+        channel!!
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     // Android 10+ only lets an app start itself after boot when
@@ -209,6 +279,28 @@ class MainActivity : FlutterActivity() {
                     }
                     "cancelReminder" -> {
                         ReminderReceiver.cancel(this, call.argument<Int>("id") ?: 0)
+                        result.success(null)
+                    }
+                    "listen" -> {
+                        val lang = call.argument<String>("language")
+                        when {
+                            !SpeechRecognizer.isRecognitionAvailable(this) ->
+                                result.success(mapOf("error" to "unavailable"))
+                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+                                checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED -> {
+                                pendingListen?.second?.success(mapOf("error" to "cancelled"))
+                                pendingListen = lang to result
+                                requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), micRequest)
+                            }
+                            else -> startListening(lang, result)
+                        }
+                    }
+                    "stopListening" -> {
+                        try { recognizer?.stopListening() } catch (_: Exception) {}
+                        result.success(null)
+                    }
+                    "cancelListening" -> {
+                        finishListen(mapOf("error" to "cancelled"))
                         result.success(null)
                     }
                     else -> result.notImplemented()
