@@ -9,6 +9,7 @@ import '../models.dart';
 import 'backup_screen.dart';
 import 'channel_check_screen.dart';
 import 'common.dart';
+import 'release_notes.dart';
 import 'epg_settings_screen.dart';
 import 'player_settings_screen.dart';
 import 'profiles_screen.dart';
@@ -292,6 +293,13 @@ void showUpdateDialog(BuildContext context) {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(tr('You have {v}.', {'v': appVersion})),
+                if (info != null && info.notes.isNotEmpty && !u.installing) ...[
+                  const SizedBox(height: 8),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 280),
+                    child: SingleChildScrollView(child: ReleaseNotesList(info: info)),
+                  ),
+                ],
                 if (u.installing) ...[
                   const SizedBox(height: 16),
                   LinearProgressIndicator(value: u.progress),

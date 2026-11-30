@@ -25,7 +25,11 @@ const bool kTvBuild = bool.fromEnvironment('TV', defaultValue: false);
 
 class UpdateInfo {
   UpdateInfo(this.build, this.version, this.windowsUrl, this.apkUrl, this.pageUrl,
-      {this.sha256 = const {}, this.sumsUrl});
+      {this.sha256 = const {}, this.sumsUrl, this.size, this.notes = const []});
+  /// Download size in bytes of the file this device would install.
+  final int? size;
+  /// What's new, newest version first: every release since the one installed.
+  final List<ReleaseNotes> notes;
   /// download URL -> expected lowercase hex SHA-256 (from GitHub's asset digest)
   final Map<String, String> sha256;
   /// SHA256SUMS.txt in the release (fallback when GitHub gives no digest)
@@ -36,6 +40,36 @@ class UpdateInfo {
   final String? apkUrl;
   final String pageUrl;
 }
+
+class ReleaseNotes {
+  const ReleaseNotes(this.version, this.lines);
+  final String version;
+  final List<String> lines;
+}
+
+/// The "What's new" lines of a release body ("- ..." under "## What's new").
+/// Older releases only have "Changes: <commit message>".
+List<String> parseReleaseNotes(String body) {
+  final lines = const LineSplitter().convert(body);
+  final out = <String>[];
+  var inside = false;
+  for (final l in lines) {
+    final t = l.trim();
+    if (t.startsWith('## ')) {
+      inside = t.toLowerCase().contains("what's new");
+      continue;
+    }
+    if (inside && (t.startsWith('- ') || t.startsWith('* '))) out.add(t.substring(2).trim());
+  }
+  if (out.isEmpty) {
+    final m = RegExp(r'^Changes:\s*(.+)$', multiLine: true).firstMatch(body);
+    final first = m?.group(1)?.trim();
+    if (first != null && first.isNotEmpty) out.add(first);
+  }
+  return out;
+}
+
+int _buildOf(String tag) => int.tryParse(RegExp(r'(\d+)$').firstMatch(tag)?.group(1) ?? '') ?? 0;
 
 /// Checks GitHub Releases for a newer build and installs it.
 class Updater extends ChangeNotifier {
@@ -89,7 +123,7 @@ class Updater extends ChangeNotifier {
       if (r.statusCode != 200) return available;
       final j = jsonDecode(r.body) as Map<String, dynamic>;
       final tag = j['tag_name'] as String? ?? '';
-      final b = int.tryParse(RegExp(r'(\d+)$').firstMatch(tag)?.group(1) ?? '') ?? 0;
+      final b = _buildOf(tag);
       if (b <= appBuild) {
         available = null;
         notifyListeners();
@@ -98,6 +132,8 @@ class Updater extends ChangeNotifier {
       String? win;
       String? apk;
       String? sums;
+      int? winSize;
+      int? apkSize;
       final digests = <String, String>{};
       for (final a in (j['assets'] as List? ?? const [])) {
         if (a is! Map) continue;
@@ -108,20 +144,56 @@ class Updater extends ChangeNotifier {
           digests[url] = digest.substring(7).toLowerCase();
         }
         if (name == 'SHA256SUMS.txt') sums = url;
-        if (name.toLowerCase().endsWith('.exe')) win = url;
+        final size = (a['size'] as num?)?.toInt();
+        if (name.toLowerCase().endsWith('.exe')) {
+          win = url;
+          winSize = size;
+        }
         final lower = name.toLowerCase();
         final isTvApk = lower.contains('-tv');
-        if (lower.endsWith('.apk') && isTvApk == kTvBuild) apk = url;
+        if (lower.endsWith('.apk') && isTvApk == kTvBuild) {
+          apk = url;
+          apkSize = size;
+        }
       }
       final isNew = available?.build != b;
+      final notes = isNew || available == null ? await _notesSince(b) : available!.notes;
       available = UpdateInfo(b, tag.startsWith('v') ? tag.substring(1) : tag, win, apk,
           j['html_url'] as String? ?? 'https://github.com/$_repo/releases/latest',
-          sha256: digests, sumsUrl: sums);
+          sha256: digests,
+          sumsUrl: sums,
+          size: Platform.isWindows ? winSize : apkSize,
+          notes: notes);
       if (isNew) dismissed = false;
       notifyListeners();
       return available;
     } catch (_) {
       return available;
+    }
+  }
+
+  /// Notes of every release newer than this app, up to [latest].
+  Future<List<ReleaseNotes>> _notesSince(int latest) async {
+    try {
+      final r = await http.get(
+        Uri.parse('https://api.github.com/repos/$_repo/releases?per_page=50'),
+        headers: {'Accept': 'application/vnd.github+json'},
+      ).timeout(const Duration(seconds: 20));
+      if (r.statusCode != 200) return const [];
+      final out = <(int, ReleaseNotes)>[];
+      for (final x in (jsonDecode(r.body) as List)) {
+        if (x is! Map) continue;
+        final tag = x['tag_name'] as String? ?? '';
+        final b = _buildOf(tag);
+        if (b <= appBuild || b > latest) continue;
+        final lines = parseReleaseNotes(x['body'] as String? ?? '');
+        if (lines.isEmpty) continue;
+        out.add((b, ReleaseNotes(tag.startsWith('v') ? tag.substring(1) : tag, lines)));
+      }
+      out.sort((a, b) => b.$1.compareTo(a.$1));
+      return [for (final e in out) e.$2];
+    } catch (_) {
+      return const [];
     }
   }
 

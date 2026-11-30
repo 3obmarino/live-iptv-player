@@ -14,6 +14,7 @@ import 'ui/live_screen.dart';
 import 'ui/profiles_screen.dart';
 import 'tv/tv_home.dart';
 import 'updater.dart';
+import 'ui/release_notes.dart';
 import 'l10n.dart';
 import 'reminders.dart';
 
@@ -183,34 +184,60 @@ class UpdateBar extends StatelessWidget {
         final info = u.available;
         if (info == null || u.dismissed) return const SizedBox.shrink();
         final cs = Theme.of(context).colorScheme;
+        final size = fmtSize(info.size);
+        final title = size.isEmpty ? info.version : '${info.version} • $size';
+        final sub = u.installing
+            ? tr('Downloading… {p}%', {'p': ((u.progress ?? 0) * 100).round()})
+            : u.error != null
+                ? tr('Update failed: {e}', {'e': u.error})
+                : tr('Update available');
         return Material(
-          color: accentOf(context).withOpacity(0.10),
+          color: cs.surfaceContainerHighest,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
             child: Row(children: [
-              Icon(Icons.system_update_alt_rounded, color: accentOf(context), size: 20),
-              const SizedBox(width: 12),
+              Icon(Icons.cloud_download_rounded, color: cs.onSurface, size: 22),
+              const SizedBox(width: 14),
               Expanded(
-                child: Text(
-                  u.installing
-                      ? tr('Downloading version {v}… {p}%', {'v': info.version, 'p': ((u.progress ?? 0) * 100).round()})
-                      : u.error != null
-                          ? tr('Update failed: {e}', {'e': u.error})
-                          : tr('Version {v} is available (you have {c}).', {'v': info.version, 'c': appVersion}),
-                  style: TextStyle(color: cs.onSurface, fontWeight: FontWeight.w500),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: TextStyle(color: cs.onSurface, fontWeight: FontWeight.w700, fontSize: 15)),
+                    Text(sub,
+                        style: TextStyle(
+                            color: u.error != null ? cs.error : cs.onSurfaceVariant, fontSize: 12.5)),
+                  ],
                 ),
               ),
               if (u.installing)
                 SizedBox(
-                  width: 120,
+                  width: 140,
                   child: LinearProgressIndicator(value: u.progress, color: accentOf(context)),
                 )
               else ...[
-                TextButton(onPressed: u.dismiss, child: Text(tr('Later'))),
-                const SizedBox(width: 4),
+                IconButton(
+                  tooltip: tr('Release notes'),
+                  onPressed: () => showReleaseNotes(context, info),
+                  icon: Icon(Icons.info_rounded, color: cs.onSurface),
+                ),
+                const SizedBox(width: 6),
                 FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: cs.onSurface,
+                    foregroundColor: cs.surface,
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                  ),
                   onPressed: u.install,
-                  child: Text(tr('Install')),
+                  child: Text(tr('Update'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  tooltip: tr('Later'),
+                  onPressed: u.dismiss,
+                  icon: Icon(Icons.close_rounded, color: cs.onSurface),
                 ),
               ],
             ]),
