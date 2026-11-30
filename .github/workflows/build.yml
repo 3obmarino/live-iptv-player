@@ -253,7 +253,7 @@ jobs:
           path: dist
           merge-multiple: true
 
-      # Release notes: every commit since the previous release, one line each
+      # Full history for the release notes below
       # (the apps show them behind the info button in the update bar).
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -265,15 +265,19 @@ jobs:
           MINOR=$(tr -d ' \r\n' < src/VERSION)
           echo "MINOR=$MINOR" >> "$GITHUB_ENV"
           echo "VER=$MINOR.$BUILD" >> "$GITHUB_ENV"
+      # Release notes come from "Notes-en:" / "Notes-da:" lines in the commit
+      # messages since the previous release (internal commits have none).
       - name: Release notes
         run: |
           cd src
           PREV=$(git tag --list 'v*' --sort=-v:refname --merged HEAD | head -n1)
           RANGE=${PREV:+$PREV..}HEAD
-          git log --no-merges --pretty='- %s' $RANGE \
-            | grep -viE '^- (ui test|fix import|merge )' | head -n 60 > ../notes.txt || true
-          [ -s ../notes.txt ] || echo "- Small fixes" > ../notes.txt
-          cat ../notes.txt
+          notes() { git log --no-merges --format="%(trailers:key=$1,valueonly,separator=%x0A)" $RANGE | sed '/^\s*$/d; s/^/- /'; }
+          notes Notes-en > ../notes-en.txt || true
+          notes Notes-da > ../notes-da.txt || true
+          [ -s ../notes-en.txt ] || echo "- Small fixes and improvements" > ../notes-en.txt
+          [ -s ../notes-da.txt ] || echo "- Mindre rettelser og forbedringer" > ../notes-da.txt
+          cat ../notes-en.txt ../notes-da.txt
 
       - name: Checksums (the apps verify downloads against these)
         run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
@@ -301,5 +305,5 @@ jobs:
         run: |
           TAG=v${{ env.VER }}
           gh release view "$TAG" -R "${{ github.repository }}" --json body -q .body > body.md
-          { cat body.md; echo; echo "## What's new"; echo; cat notes.txt; } > new.md
+          { cat body.md; echo; echo "## What's new"; echo; cat notes-en.txt; echo; echo "## Nyheder"; echo; cat notes-da.txt; } > new.md
           gh release edit "$TAG" -R "${{ github.repository }}" --notes-file new.md

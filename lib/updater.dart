@@ -49,26 +49,28 @@ class ReleaseNotes {
   final List<String> lines;
 }
 
-/// The "What's new" lines of a release body ("- ..." under "## What's new").
-/// Older releases only have "Changes: <commit message>".
-List<String> parseReleaseNotes(String body) {
-  final lines = const LineSplitter().convert(body);
-  final out = <String>[];
-  var inside = false;
-  for (final l in lines) {
+/// The release notes in a release body: "- ..." lines under "## Nyheder"
+/// (Danish) or "## What's new" (English), in the app's language when there,
+/// otherwise the other one. Older releases only have "Changes: ...".
+List<String> parseReleaseNotes(String body, {bool danish = false}) {
+  final sections = <String, List<String>>{};
+  String? cur;
+  for (final l in const LineSplitter().convert(body)) {
     final t = l.trim();
     if (t.startsWith('## ')) {
-      inside = t.toLowerCase().contains("what's new");
+      final h = t.toLowerCase();
+      cur = h.contains('nyheder') ? 'da' : h.contains("what's new") ? 'en' : null;
       continue;
     }
-    if (inside && (t.startsWith('- ') || t.startsWith('* '))) out.add(t.substring(2).trim());
+    if (cur != null && (t.startsWith('- ') || t.startsWith('* '))) {
+      (sections[cur] ??= []).add(t.substring(2).trim());
+    }
   }
-  if (out.isEmpty) {
-    final m = RegExp(r'^Changes:\s*(.+)$', multiLine: true).firstMatch(body);
-    final first = m?.group(1)?.trim();
-    if (first != null && first.isNotEmpty) out.add(first);
-  }
-  return out;
+  final pick = danish ? (sections['da'] ?? sections['en']) : (sections['en'] ?? sections['da']);
+  if (pick != null && pick.isNotEmpty) return pick;
+  final m = RegExp(r'^Changes:\s*(.+)$', multiLine: true).firstMatch(body);
+  final first = m?.group(1)?.trim();
+  return first == null || first.isEmpty ? const [] : [first];
 }
 
 int _buildOf(String tag) => int.tryParse(RegExp(r'(\d+)$').firstMatch(tag)?.group(1) ?? '') ?? 0;
@@ -188,7 +190,7 @@ class Updater extends ChangeNotifier {
         final tag = x['tag_name'] as String? ?? '';
         final b = _buildOf(tag);
         if (b <= appBuild || b > latest) continue;
-        final lines = parseReleaseNotes(x['body'] as String? ?? '');
+        final lines = parseReleaseNotes(x['body'] as String? ?? '', danish: L10n.isDanish);
         if (lines.isEmpty) continue;
         out.add((b, ReleaseNotes(tag.startsWith('v') ? tag.substring(1) : tag, lines)));
       }
