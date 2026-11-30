@@ -14,7 +14,9 @@ import 'l10n.dart';
 
 /// Build number baked in by CI (--dart-define=APP_BUILD=N). 0 = local build.
 const int appBuild = int.fromEnvironment('APP_BUILD', defaultValue: 0);
-const String appVersion = appBuild == 0 ? 'dev' : '1.0.$appBuild';
+/// MAJOR.MINOR from the VERSION file in the repo (set by the build).
+const String _appMinor = String.fromEnvironment('APP_VERSION', defaultValue: '1.1');
+const String appVersion = appBuild == 0 ? 'dev' : '$_appMinor.$appBuild';
 const String _repo = '3obmarino/live-iptv-player';
 
 /// Set by the Google TV build (--dart-define=TV=true).

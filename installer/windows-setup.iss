@@ -1,5 +1,5 @@
 ; Inno Setup script - builds LiveTV-Player-Windows-Setup-<version>.exe
-; Compiled by the GitHub workflow:  ISCC /DMyAppVersion=1.0.x installer\windows-setup.iss
+; Compiled by the GitHub workflow:  ISCC /DMyAppVersion=1.1.x installer\windows-setup.iss
 
 #define MyAppName "LiveTV Player"
 #define MyAppExe "live_tv_player.exe"
