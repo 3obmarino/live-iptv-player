@@ -14,6 +14,7 @@ import 'ui/live_screen.dart';
 import 'ui/profiles_screen.dart';
 import 'tv/tv_home.dart';
 import 'updater.dart';
+import 'window_state.dart';
 import 'ui/release_notes.dart';
 import 'l10n.dart';
 import 'reminders.dart';
@@ -37,6 +38,7 @@ Future<void> main() async {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
   await AppState.I.init();
+  await WindowState.I.restore();
   await Reminders.I.init();
   Updater.I.start();
   runApp(const TvApp());
