@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app_state.dart';
@@ -67,9 +68,22 @@ class Backup {
     return out;
   }
 
-  /// Android: the system's file picker (phones; many TVs have none).
-  /// Returns the file's text, '' if no picker exists, or null if cancelled.
+  /// The system's file picker: Windows' Open dialog, or Android's (phones;
+  /// many TVs have none). Returns the file's text, '' if no picker exists,
+  /// or null if cancelled.
   static Future<String?> pick() async {
+    if (Platform.isWindows) {
+      try {
+        final dl = await getDownloadsDirectory();
+        final f = await openFile(
+          acceptedTypeGroups: [const XTypeGroup(label: 'LiveTV Player backup', extensions: ['json'])],
+          initialDirectory: dl?.path,
+        );
+        return f == null ? null : await f.readAsString();
+      } catch (_) {
+        return '';
+      }
+    }
     if (!Platform.isAndroid) return '';
     try {
       return await _ch.invokeMethod<String>('pickFile');

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../models.dart';
+import 'backup_screen.dart';
 import 'common.dart';
 import '../l10n.dart';
 
@@ -250,7 +251,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     InputDecoration dec(String label, [String? hint]) =>
         InputDecoration(labelText: label, hintText: hint);
     return Scaffold(
-      appBar: AppBar(title: Text(widget.existing == null ? 'Add profile' : 'Edit profile')),
+      appBar: AppBar(title: Text(widget.existing == null ? tr('Add profile') : tr('Edit profile'))),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(32),
@@ -316,8 +317,33 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   child: _busy
                       ? const SizedBox(
                           width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : Text(widget.existing == null ? 'Add profile' : 'Save'),
+                      : Text(widget.existing == null ? tr('Add profile') : tr('Save')),
                 ),
+                if (widget.existing == null) ...[
+                  const SizedBox(height: 20),
+                  Row(children: [
+                    const Expanded(child: Divider()),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(tr('or'), style: TextStyle(color: cs.onSurfaceVariant)),
+                    ),
+                    const Expanded(child: Divider()),
+                  ]),
+                  const SizedBox(height: 20),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                    onPressed: _busy
+                        ? null
+                        : () async {
+                            final ok = await restoreFromBackup(context);
+                            if (ok && context.mounted && Navigator.of(context).canPop()) {
+                              Navigator.of(context).pop();
+                            }
+                          },
+                    icon: const Icon(Icons.settings_backup_restore_rounded),
+                    label: Text(tr('Import from a backup')),
+                  ),
+                ],
               ],
             ),
           ),

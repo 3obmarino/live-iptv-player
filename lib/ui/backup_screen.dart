@@ -30,7 +30,7 @@ class BackupScreen extends StatelessWidget {
           subtitle: Text(Platform.isAndroid
               ? tr('Put the backup file in the Download folder, or open it with LiveTV Player from a file manager.')
               : tr('Put the backup file in your Downloads folder.')),
-          onTap: () => _restore(context),
+          onTap: () => restoreFromBackup(context),
         ),
       ]),
     );
@@ -70,9 +70,13 @@ class BackupScreen extends StatelessWidget {
     if (context.mounted) toast(context, msg);
   }
 
-  Future<void> _restore(BuildContext context) async {
+}
+
+/// Find or pick a backup file and restore it. Returns true if restored.
+Future<bool> restoreFromBackup(BuildContext context) async {
+  {
     final found = await Backup.find();
-    if (!context.mounted) return;
+    if (!context.mounted) return false;
     const pickKey = '\u0000pick';
     final choice = await showDialog<String>(
       context: context,
@@ -89,7 +93,7 @@ class BackupScreen extends StatelessWidget {
               onPressed: () => Navigator.pop(ctx, f.$1),
               child: Text(f.$1),
             ),
-          if (Platform.isAndroid)
+          if (Platform.isAndroid || Platform.isWindows)
             SimpleDialogOption(
               onPressed: () => Navigator.pop(ctx, pickKey),
               child: Text(tr('Choose a file…')),
@@ -97,7 +101,7 @@ class BackupScreen extends StatelessWidget {
         ],
       ),
     );
-    if (choice == null || !context.mounted) return;
+    if (choice == null || !context.mounted) return false;
     String? text;
     if (choice == pickKey) {
       text = await Backup.pick();
@@ -106,19 +110,19 @@ class BackupScreen extends StatelessWidget {
           toast(context,
               tr('Put the backup file in the Download folder, or open it with LiveTV Player from a file manager.'));
         }
-        return;
+        return false;
       }
     } else {
       final f = found.firstWhere((x) => x.$1 == choice);
       text = await f.$2();
     }
-    if (text == null || !context.mounted) return;
-    await confirmRestore(context, text);
+    if (text == null || !context.mounted) return false;
+    return confirmRestore(context, text);
   }
 }
 
 /// Asks, then restores. Also used for a backup opened from a file manager.
-Future<void> confirmRestore(BuildContext context, String text) async {
+Future<bool> confirmRestore(BuildContext context, String text) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -133,7 +137,8 @@ Future<void> confirmRestore(BuildContext context, String text) async {
       ],
     ),
   );
-  if (ok != true || !context.mounted) return;
+  if (ok != true || !context.mounted) return false;
   final msg = await Backup.restore(text);
   if (context.mounted) toast(context, msg);
+  return msg != tr('This file is not a LiveTV Player backup');
 }

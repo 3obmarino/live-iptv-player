@@ -20,6 +20,7 @@ dependencies:
   open_filex: ^4.5.0
   crypto: ^3.0.3
   flutter_secure_storage: ^9.2.2
+  file_selector: ^1.0.3
 
 dev_dependencies:
   flutter_test:

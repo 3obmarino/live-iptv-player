@@ -222,6 +222,8 @@ const _da = <String, String>{
   'Profiles': 'Profiler',
   'Add profile': 'Tilføj profil',
   'Edit profile': 'Rediger profil',
+  'or': 'eller',
+  'Import from a backup': 'Importér fra en backup',
   'Add your IPTV provider to get started': 'Tilføj din IPTV-udbyder for at komme i gang',
   'Xtream Codes': 'Xtream Codes',
   'M3U / M3U8 playlist': 'M3U / M3U8-playliste',
