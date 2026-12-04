@@ -1,0 +1,84 @@
+12-04 13:49:46.404  2456  2476 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-04 13:49:46.421  2456  2456 I media_kit: package:media_kit_libs_android_video attached.
+12-04 13:49:46.426  2456  2456 D media_kit: Android
+12-04 13:49:46.426  2456  2456 D media_kit: emu64x
+12-04 13:49:46.426  2456  2456 D media_kit: Android/sdk_phone64_x86_64/emu64x:14/UE1A.230829.036.A1/11228894:userdebug/test-keys
+12-04 13:49:46.426  2456  2456 D media_kit: ranchu
+12-04 13:49:46.426  2456  2456 D media_kit: Android SDK built for x86_64
+12-04 13:49:46.426  2456  2456 D media_kit: unknown
+12-04 13:49:46.427  2456  2456 D media_kit: sdk_phone64_x86_64
+12-04 13:49:46.427  2456  2456 I media_kit: Saved application context.
+12-04 13:49:46.817  2456  2456 I VideoOutputManager: com.alexmercerind.media_kit_video.VideoOutputManager.create: 133608183103952
+12-04 13:49:49.813  2456  2456 I VideoOutputManager: com.alexmercerind.media_kit_video.VideoOutputManager.setSurfaceSize: 133608183103952 1920 1080
+12-04 13:49:49.832  2456  2456 I flutter : VideoOutput.Resize
+12-04 13:49:49.835  2456  2456 I flutter : {rect: {top: 0, left: 0, width: 1920, height: 1080}, wid: 12710, handle: 133608183103952, id: 0}
+12-04 13:50:29.650  2817  2837 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-04 13:50:29.656  2817  2817 I media_kit: package:media_kit_libs_android_video attached.
+12-04 13:50:29.657  2817  2817 D media_kit: Android
+12-04 13:50:29.657  2817  2817 D media_kit: emu64x
+12-04 13:50:29.657  2817  2817 D media_kit: Android/sdk_phone64_x86_64/emu64x:14/UE1A.230829.036.A1/11228894:userdebug/test-keys
+12-04 13:50:29.657  2817  2817 D media_kit: ranchu
+12-04 13:50:29.657  2817  2817 D media_kit: Android SDK built for x86_64
+12-04 13:50:29.657  2817  2817 D media_kit: unknown
+12-04 13:50:29.657  2817  2817 D media_kit: sdk_phone64_x86_64
+12-04 13:50:29.657  2817  2817 I media_kit: Saved application context.
+12-04 13:50:30.014  2817  2817 I VideoOutputManager: com.alexmercerind.media_kit_video.VideoOutputManager.create: 133608183108096
+12-04 13:50:34.876  2817  2817 I VideoOutputManager: com.alexmercerind.media_kit_video.VideoOutputManager.setSurfaceSize: 133608183108096 1920 1080
+12-04 13:50:34.886  2817  2817 I flutter : VideoOutput.Resize
+12-04 13:50:34.886  2817  2817 I flutter : {rect: {top: 0, left: 0, width: 1920, height: 1080}, wid: 12710, handle: 133608183108096, id: 0}
+12-04 13:51:29.515  3103  3124 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-04 13:51:29.527  3103  3103 I media_kit: package:media_kit_libs_android_video attached.
+12-04 13:51:29.528  3103  3103 D media_kit: Android
+12-04 13:51:29.528  3103  3103 D media_kit: emu64x
+12-04 13:51:29.528  3103  3103 D media_kit: Android/sdk_phone64_x86_64/emu64x:14/UE1A.230829.036.A1/11228894:userdebug/test-keys
+12-04 13:51:29.528  3103  3103 D media_kit: ranchu
+12-04 13:51:29.529  3103  3103 D media_kit: Android SDK built for x86_64
+12-04 13:51:29.529  3103  3103 D media_kit: unknown
+12-04 13:51:29.529  3103  3103 D media_kit: sdk_phone64_x86_64
+12-04 13:51:29.529  3103  3103 I media_kit: Saved application context.
+12-04 13:51:29.806  3103  3103 I VideoOutputManager: com.alexmercerind.media_kit_video.VideoOutputManager.create: 133608183087376
+12-04 13:51:35.114  3103  3103 I VideoOutputManager: com.alexmercerind.media_kit_video.VideoOutputManager.setSurfaceSize: 133608183087376 1920 1080
+12-04 13:51:35.119  3103  3103 I flutter : VideoOutput.Resize
+12-04 13:51:35.120  3103  3103 I flutter : {rect: {top: 0, left: 0, width: 1920, height: 1080}, wid: 12710, handle: 133608183087376, id: 0}
+12-04 13:52:15.950  3295  3316 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-04 13:52:15.976  3295  3295 I media_kit: package:media_kit_libs_android_video attached.
+12-04 13:52:15.977  3295  3295 D media_kit: Android
+12-04 13:52:15.977  3295  3295 D media_kit: emu64x
+12-04 13:52:15.977  3295  3295 D media_kit: Android/sdk_phone64_x86_64/emu64x:14/UE1A.230829.036.A1/11228894:userdebug/test-keys
+12-04 13:52:15.977  3295  3295 D media_kit: ranchu
+12-04 13:52:15.978  3295  3295 D media_kit: Android SDK built for x86_64
+12-04 13:52:15.978  3295  3295 D media_kit: unknown
+12-04 13:52:15.978  3295  3295 D media_kit: sdk_phone64_x86_64
+12-04 13:52:15.978  3295  3295 I media_kit: Saved application context.
+12-04 13:52:16.258  3295  3295 I VideoOutputManager: com.alexmercerind.media_kit_video.VideoOutputManager.create: 133608183087376
+12-04 13:52:21.986  3295  3295 I VideoOutputManager: com.alexmercerind.media_kit_video.VideoOutputManager.setSurfaceSize: 133608183087376 1920 1080
+12-04 13:52:22.000  3295  3295 I flutter : VideoOutput.Resize
+12-04 13:52:22.000  3295  3295 I flutter : {rect: {top: 0, left: 0, width: 1920, height: 1080}, wid: 12598, handle: 133608183087376, id: 0}
+12-04 13:53:04.078  3502  3523 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-04 13:53:04.098  3502  3502 I media_kit: package:media_kit_libs_android_video attached.
+12-04 13:53:04.099  3502  3502 D media_kit: Android
+12-04 13:53:04.099  3502  3502 D media_kit: emu64x
+12-04 13:53:04.099  3502  3502 D media_kit: Android/sdk_phone64_x86_64/emu64x:14/UE1A.230829.036.A1/11228894:userdebug/test-keys
+12-04 13:53:04.100  3502  3502 D media_kit: ranchu
+12-04 13:53:04.100  3502  3502 D media_kit: Android SDK built for x86_64
+12-04 13:53:04.100  3502  3502 D media_kit: unknown
+12-04 13:53:04.100  3502  3502 D media_kit: sdk_phone64_x86_64
+12-04 13:53:04.100  3502  3502 I media_kit: Saved application context.
+12-04 13:53:04.388  3502  3502 I VideoOutputManager: com.alexmercerind.media_kit_video.VideoOutputManager.create: 133608183022848
+12-04 13:53:09.951  3502  3502 I VideoOutputManager: com.alexmercerind.media_kit_video.VideoOutputManager.setSurfaceSize: 133608183022848 1920 1080
+12-04 13:53:09.958  3502  3502 I flutter : VideoOutput.Resize
+12-04 13:53:09.959  3502  3502 I flutter : {rect: {top: 0, left: 0, width: 1920, height: 1080}, wid: 12710, handle: 133608183022848, id: 0}
+12-04 13:53:49.450  3693  3714 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-04 13:53:49.482  3693  3693 I media_kit: package:media_kit_libs_android_video attached.
+12-04 13:53:49.483  3693  3693 D media_kit: Android
+12-04 13:53:49.483  3693  3693 D media_kit: emu64x
+12-04 13:53:49.483  3693  3693 D media_kit: Android/sdk_phone64_x86_64/emu64x:14/UE1A.230829.036.A1/11228894:userdebug/test-keys
+12-04 13:53:49.483  3693  3693 D media_kit: ranchu
+12-04 13:53:49.484  3693  3693 D media_kit: Android SDK built for x86_64
+12-04 13:53:49.484  3693  3693 D media_kit: unknown
+12-04 13:53:49.484  3693  3693 D media_kit: sdk_phone64_x86_64
+12-04 13:53:49.484  3693  3693 I media_kit: Saved application context.
+12-04 13:53:49.768  3693  3693 I VideoOutputManager: com.alexmercerind.media_kit_video.VideoOutputManager.create: 133608183102768
+12-04 13:53:54.641  3693  3693 I VideoOutputManager: com.alexmercerind.media_kit_video.VideoOutputManager.setSurfaceSize: 133608183102768 1920 1080
+12-04 13:53:54.660  3693  3693 I flutter : VideoOutput.Resize
+12-04 13:53:54.660  3693  3693 I flutter : {rect: {top: 0, left: 0, width: 1920, height: 1080}, wid: 12710, handle: 133608183102768, id: 0}
