@@ -43,13 +43,16 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "danish"; MessagesFile: "compiler:Languages\Danish.isl"
 
 [Tasks]
+; One page: shortcuts, and whether to open the app when done. All on by default.
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+Name: "startmenuicon"; Description: "{cm:StartMenuIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+Name: "launchnow"; Description: "{cm:LaunchProgram,{#MyAppName}}"; GroupDescription: "{cm:WhenDone}"
 
 [Files]
 Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"; Tasks: startmenuicon
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"; Tasks: desktopicon
 
 [InstallDelete]
@@ -59,7 +62,10 @@ Type: filesandordirs; Name: "{autopf}\Live TV Player"
 Type: files; Name: "{autodesktop}\Live TV Player.lnk"
 
 [Run]
-Filename: "{app}\{#MyAppExe}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall
+; Normal install: open the app if "Open LiveTV Player" was ticked.
+Filename: "{app}\{#MyAppExe}"; Flags: nowait skipifsilent; Tasks: launchnow
+; In-app update (runs /SILENT): always start the app again.
+Filename: "{app}\{#MyAppExe}"; Flags: nowait; Check: WizardSilent
 
 [UninstallRun]
 ; Close the app first: a running app keeps its .exe and DLLs locked, and
@@ -72,6 +78,10 @@ Type: filesandordirs; Name: "{app}"
 Type: files; Name: "{%TEMP}\LiveTV-update-*"
 
 [CustomMessages]
+english.StartMenuIcon=Create a Start menu shortcut
+danish.StartMenuIcon=Opret en genvej i Start-menuen
+english.WhenDone=When the installation is done:
+danish.WhenDone=Når installationen er færdig:
 english.RemoveData=Also remove your profiles, favourites, TV guide and channel logos from this PC?%n%nChoose No to keep them for a later reinstall.
 danish.RemoveData=Skal dine profiler, favoritter, tv-guide og kanallogoer også fjernes fra denne pc?%n%nVælg Nej for at beholde dem til en senere geninstallation.
 
