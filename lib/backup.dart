@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
-import 'package:file_selector/file_selector.dart';
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app_state.dart';
@@ -75,7 +75,7 @@ class Backup {
     if (Platform.isWindows) {
       try {
         final dl = await getDownloadsDirectory();
-        final f = await openFile(
+        final f = await FileSelectorPlatform.instance.openFile(
           acceptedTypeGroups: [const XTypeGroup(label: 'LiveTV Player backup', extensions: ['json'])],
           initialDirectory: dl?.path,
         );

@@ -20,7 +20,9 @@ dependencies:
   open_filex: ^4.5.0
   crypto: ^3.0.3
   flutter_secure_storage: ^9.2.2
-  file_selector: ^1.0.3
+  # Windows Open dialog only (the Android part of file_selector broke the APK build)
+  file_selector_windows: ^0.9.3
+  file_selector_platform_interface: ^2.6.0
 
 dev_dependencies:
   flutter_test:
