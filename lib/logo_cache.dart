@@ -58,10 +58,43 @@ class LogoCache {
   }
 
   static const _maxParallel = 8;
+
+  /// Set while the app is in the background: no new downloads start (the
+  /// queue continues when the app comes back).
+  static bool _paused = false;
+  static bool get paused => _paused;
+  static set paused(bool v) {
+    _paused = v;
+    if (!v) {
+      while (_active < _maxParallel && _queue.isNotEmpty) {
+        _active++;
+        _release(handOver: true);
+      }
+    }
+  }
+
+  /// The most logos kept on disk; older ones are removed at start-up.
+  static const _maxFiles = 3000;
+
+  /// Removes the oldest logo files above [_maxFiles] (lists with tens of
+  /// thousands of channels would otherwise fill the storage of small TV
+  /// boxes).
+  static Future<void> prune() async {
+    try {
+      final files = _folder.listSync().whereType<File>().toList();
+      if (files.length <= _maxFiles) return;
+      files.sort((a, b) => b.statSync().modified.compareTo(a.statSync().modified));
+      for (final f in files.skip(_maxFiles)) {
+        try {
+          f.deleteSync();
+        } catch (_) {}
+      }
+    } catch (_) {}
+  }
   static final Set<String> _wanted = {}; // urls shown on screen
 
   static Future<void> _acquire(String url) async {
-    if (_active < _maxParallel) {
+    if (_active < _maxParallel && !_paused) {
       _active++;
       return;
     }
@@ -70,8 +103,8 @@ class LogoCache {
     await c.future; // the slot is handed over by _release
   }
 
-  static void _release() {
-    if (_queue.isEmpty) {
+  static void _release({bool handOver = false}) {
+    if (_queue.isEmpty || (_paused && !handOver)) {
       _active--;
       return;
     }
@@ -106,7 +139,8 @@ class LogoCache {
   /// Download every logo in the background, so scrolling the guide never
   /// waits for the network.
   static void prefetch(Iterable<String> urls) {
-    for (final u in urls.toSet()) {
+    // Only the start of a very long list: the rest loads when it's shown.
+    for (final u in urls.where((u) => u.isNotEmpty).toSet().take(1500)) {
       if (u.isNotEmpty) fetch(u, visible: false);
     }
   }

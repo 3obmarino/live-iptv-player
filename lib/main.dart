@@ -125,6 +125,13 @@ class _RootGateState extends State<RootGate> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (Platform.isAndroid) {
+      if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+        AppState.I.setBackgrounded(true);
+      } else if (state == AppLifecycleState.resumed) {
+        AppState.I.setBackgrounded(false);
+      }
+    }
     if (state == AppLifecycleState.resumed) _checkOpenedBackup();
   }
 

@@ -101,7 +101,12 @@ class AppState extends ChangeNotifier {
     }
     if (active == null && profiles.isNotEmpty) activeId = profiles.first.id;
     await save();
-    await _loadActiveCaches();
+    // The background job loads the (large) channel list and guide only when
+    // there is something to refresh: see backgroundRefresh().
+    if (!background) {
+      await _loadActiveCaches();
+      unawaited(LogoCache.prune());
+    }
 
     // The scheduler. This is what fixes the "auto refresh never happens" bug:
     // every minute we check whether the EPG is older than the chosen
@@ -141,9 +146,18 @@ class AppState extends ChangeNotifier {
     final p = active;
     if (p == null) return;
     final now = DateTime.now();
-    final channelsStale = channels.isEmpty ||
-        p.channelsUpdated == null ||
-        now.difference(p.channelsUpdated!) > const Duration(hours: 24);
+    bool older(DateTime? t, Duration d) => t == null || now.difference(t) > d;
+    final channelsStale = older(p.channelsUpdated, const Duration(hours: 24));
+    // Cheap check first, from the saved times alone: most runs end here
+    // without reading or parsing anything big.
+    final epgMaybe = settings.epgEnabled &&
+        p.effectiveEpgUrl.isNotEmpty &&
+        older(p.epgUpdated, Duration(hours: settings.epgRefreshHours > 0 ? settings.epgRefreshHours.clamp(6, 24 * 7).toInt() : 24));
+    if (!channelsStale && !epgMaybe) {
+      Diag.log('[bg] nothing due');
+      return;
+    }
+    await _loadActiveCaches();
     if (channelsStale) await refreshChannels(p, silent: true);
     if (epgDue) await refreshEpg();
   }
@@ -252,8 +266,21 @@ class AppState extends ChangeNotifier {
 
   // -------------------------------------------------------------- scheduler
 
+  /// Android: while another app is in front, LiveTV Player does no work of
+  /// its own (no refreshes, no logo downloads), so it never competes with
+  /// that app for network, CPU or memory. The background job takes over.
+  bool backgrounded = false;
+  void setBackgrounded(bool v) {
+    if (backgrounded == v) return;
+    backgrounded = v;
+    LogoCache.paused = v;
+    Diag.log(v ? '[app] in background: pausing work' : '[app] back in front');
+    if (!v) _tick();
+  }
+
   void _tick() {
     if (kDemo) return;
+    if (backgrounded && Platform.isAndroid) return;
     _markAlive();
     final p = active;
     if (p == null) return;
@@ -300,7 +327,7 @@ class AppState extends ChangeNotifier {
     // also covers a PC that slept past the end of the guide.
     if (settings.epgRefreshHours > 0 &&
         (p.epgUpdated == null ||
-            DateTime.now().difference(p.epgUpdated!) > const Duration(hours: 2)) &&
+            DateTime.now().difference(p.epgUpdated!) > const Duration(hours: 6)) &&
         _epgRaw.lastStop <
             DateTime.now().add(const Duration(hours: 6)).millisecondsSinceEpoch) {
       return true;

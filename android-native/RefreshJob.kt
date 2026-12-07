@@ -14,7 +14,7 @@ import io.flutter.embedding.engine.dart.DartExecutor
 import io.flutter.plugin.common.MethodChannel
 
 /** Refreshes the channel list and TV guide while the app is closed, about
- *  every hour on any network: runs the app's Dart backgroundMain() in a
+ *  every 6 hours while the device is idle: runs the app's Dart backgroundMain() in a
  *  headless Flutter engine, which skips the work if the app is open. */
 class RefreshJob : JobService() {
     private var engine: FlutterEngine? = null
@@ -64,14 +64,19 @@ class RefreshJob : JobService() {
 
     companion object {
         private const val JOB_ID = 4720
+        private const val INTERVAL = 6 * 60 * 60 * 1000L
 
         /** Called on every app start; keeps one periodic job. */
         fun ensureScheduled(context: Context) {
             val js = context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
-            if (js.allPendingJobs.any { it.id == JOB_ID }) return
+            val existing = js.allPendingJobs.firstOrNull { it.id == JOB_ID }
+            if (existing != null && existing.intervalMillis == INTERVAL && existing.isRequireDeviceIdle) return
+            // Every 6 hours, and only while the device is idle (TV in standby),
+            // so it never competes with whatever is playing in another app.
             val job = JobInfo.Builder(JOB_ID, ComponentName(context, RefreshJob::class.java))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .setPeriodic(60 * 60 * 1000L)
+                .setRequiresDeviceIdle(true)
+                .setPeriodic(INTERVAL)
                 .setPersisted(true) // survives reboots (RECEIVE_BOOT_COMPLETED)
                 .build()
             try {
