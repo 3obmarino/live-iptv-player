@@ -8,6 +8,11 @@ import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.content.Intent
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
+import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
@@ -99,6 +104,61 @@ class MainActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
         takeViewIntent(intent)
         RefreshJob.ensureScheduled(this)
+        val f = IntentFilter(INSTALL_ACTION)
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(installReceiver, f, Context.RECEIVER_NOT_EXPORTED)
+        else @Suppress("UnspecifiedRegisterReceiverFlag") registerReceiver(installReceiver, f)
+    }
+
+    override fun onDestroy() {
+        try { unregisterReceiver(installReceiver) } catch (_: Exception) {}
+        super.onDestroy()
+    }
+
+    // ---- Updates: install the downloaded APK straight through Android's own
+    // installer (PackageInstaller), so no "Open with" app chooser appears.
+    private val INSTALL_ACTION = "dk.livetvplayer.INSTALL_RESULT"
+    private val installReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            when (i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+                PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                    @Suppress("DEPRECATION")
+                    val confirm = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
+                    confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    try { startActivity(confirm) } catch (_: Exception) {}
+                }
+                PackageInstaller.STATUS_SUCCESS -> {}
+                else -> channel?.invokeMethod("installFailed",
+                    i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "")
+            }
+        }
+    }
+
+    private fun installApk(path: String, result: MethodChannel.Result) {
+        Thread {
+            try {
+                val file = File(path)
+                val pi = packageManager.packageInstaller
+                val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+                params.setAppPackageName(packageName)
+                val id = pi.createSession(params)
+                pi.openSession(id).use { s ->
+                    file.inputStream().use { ins ->
+                        s.openWrite("app.apk", 0, file.length()).use { out ->
+                            ins.copyTo(out)
+                            s.fsync(out)
+                        }
+                    }
+                    val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+                        (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+                    val pending = PendingIntent.getBroadcast(this, id,
+                        Intent(INSTALL_ACTION).setPackage(packageName), flags)
+                    s.commit(pending.intentSender)
+                }
+                runOnUiThread { result.success("ok") }
+            } catch (e: Exception) {
+                runOnUiThread { result.success("error: ${e.message}") }
+            }
+        }.start()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -295,6 +355,7 @@ class MainActivity : FlutterActivity() {
                             else -> startListening(lang, result)
                         }
                     }
+                    "installApk" -> installApk(call.argument<String>("path") ?: "", result)
                     "stopListening" -> {
                         try { recognizer?.stopListening() } catch (_: Exception) {}
                         result.success(null)

@@ -5,7 +5,10 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:flutter/services.dart';
 import 'package:open_filex/open_filex.dart';
+
+import 'diag.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -240,10 +243,20 @@ class Updater extends ChangeNotifier {
         );
         exit(0);
       }
-      final r = await OpenFilex.open(file.path, type: 'application/vnd.android.package-archive');
+      // Android's own installer directly (no "Open with" chooser); the old
+      // way is the fallback.
+      String? res;
+      try {
+        res = await const MethodChannel('livetv/boot')
+            .invokeMethod<String>('installApk', {'path': file.path});
+      } catch (_) {}
+      Diag.log('[update] install: ${res ?? 'fallback'}');
+      if (res != 'ok') {
+        final r = await OpenFilex.open(file.path, type: 'application/vnd.android.package-archive');
+        if (r.type != ResultType.done) error = r.message;
+      }
       installing = false;
       progress = null;
-      if (r.type != ResultType.done) error = r.message;
       notifyListeners();
     } catch (e) {
       installing = false;
