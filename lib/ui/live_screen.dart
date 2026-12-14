@@ -84,8 +84,8 @@ class _LiveScreenState extends State<LiveScreen> {
   }
 
   String _categoryName(AppState s) {
-    if (_categoryId == null) return 'All channels';
-    if (_categoryId == kFavourites) return 'Favourite channels';
+    if (_categoryId == null) return tr('All channels');
+    if (_categoryId == kFavourites) return tr('Favourite channels');
     for (final c in s.categories) {
       if (c.id == _categoryId) return c.name;
     }
@@ -185,13 +185,13 @@ class _LiveScreenState extends State<LiveScreen> {
         ? Padding(
             padding: const EdgeInsets.only(right: 12),
             child: Tooltip(
-              message: s.loadingChannels ? 'Updating channels…' : 'Updating TV guide…',
+              message: s.loadingChannels ? tr('Updating channels…') : tr('Updating TV guide…'),
               child: Row(children: [
                 const SizedBox(
                     width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
                 if (!compact) ...[
                   const SizedBox(width: 8),
-                  Text(s.loadingChannels ? 'Updating channels…' : 'Updating TV guide…',
+                  Text(s.loadingChannels ? tr('Updating channels…') : tr('Updating TV guide…'),
                       style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
                 ],
               ]),
@@ -242,16 +242,16 @@ class _LiveScreenState extends State<LiveScreen> {
         onPressed: () => _showRecents(context, s),
       ),
       IconButton(
-        tooltip: s.settings.epgView ? 'Channel grid' : tr('TV guide'),
+        tooltip: s.settings.epgView ? tr('Channel grid') : tr('TV guide'),
         icon: Icon(s.settings.epgView ? Icons.grid_view_rounded : Icons.view_list_rounded),
         onPressed: () => s.updateSettings((x) => x.epgView = !x.epgView),
       ),
       IconButton(
-        tooltip: 'Menu',
+        tooltip: tr('Menu'),
         icon: const Icon(Icons.menu_rounded),
         onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => Scaffold(
-            appBar: AppBar(title: const Text('Menu')),
+            appBar: AppBar(title: Text(tr('Menu'))),
             body: const MenuScreen(),
           ),
         )),

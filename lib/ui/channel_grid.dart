@@ -176,7 +176,7 @@ class ChannelTile extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: fav ? 'Remove from favourites' : tr('Add to favourites'),
+                tooltip: fav ? tr('Remove from favourites') : tr('Add to favourites'),
                 icon: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded,
                     color: fav ? accentOf(context) : cs.onSurfaceVariant),
                 onPressed: () => s.toggleFavorite(channel),
@@ -197,7 +197,7 @@ class ChannelTile extends StatelessWidget {
                   PopupMenuItem(value: 'guide', child: Text(tr('TV guide for this channel'))),
                   PopupMenuItem(
                       value: 'fav',
-                      child: Text(fav ? 'Remove from favourites' : tr('Add to favourites'))),
+                      child: Text(fav ? tr('Remove from favourites') : tr('Add to favourites'))),
                   if (catName != null)
                     PopupMenuItem(value: 'cat', child: Text(tr('Go to category: {name}', {'name': catName}))),
                 ],

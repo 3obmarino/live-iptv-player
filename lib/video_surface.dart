@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -21,13 +22,41 @@ import 'package:media_kit_video/media_kit_video.dart';
 /// So the surface gets its final size before the first channel opens
 /// ([presize]), and media_kit_video's later resize requests are kept at that
 /// size ([AppBinding]). The surface is then never replaced during playback.
+/// Android only: Windows uses another video output and is not touched.
 /// The Video widget still gets each stream's own size, so the picture keeps
 /// its proportions; the decoder scales into the surface.
 class VideoSurface {
   VideoSurface._();
 
-  static const width = 1920;
-  static const height = 1080;
+  /// The surface size: the largest 16:9 area that fits the screen's own
+  /// resolution (1920x1080 on a Full HD TV or a 1080p phone, 3840x2160 on a
+  /// 4K TV, 1280x720 on a 720p screen), so a stream is never scaled below
+  /// what the screen can show. 1920x1080 if the screen size is unknown.
+  static int get width => _size.$1;
+  static int get height => _size.$2;
+  static final (int, int) _size = _pickSize();
+
+  static (int, int) _pickSize() {
+    try {
+      final displays = WidgetsBinding.instance.platformDispatcher.displays;
+      if (displays.isNotEmpty) {
+        final sz = displays.first.size;
+        final long = math.max(sz.width, sz.height);
+        final short = math.min(sz.width, sz.height);
+        var w = long;
+        var h = w * 9 / 16;
+        if (h > short) {
+          h = short;
+          w = h * 16 / 9;
+        }
+        final wi = (w ~/ 2) * 2, hi = (h ~/ 2) * 2;
+        if (wi >= 640 && hi >= 360) return (wi, hi);
+      }
+    } catch (_) {
+      // No screen information: the Full HD default below.
+    }
+    return (1920, 1080);
+  }
 
   static const _channel = 'com.alexmercerind/media_kit_video';
   static const _setSize = 'VideoOutputManager.SetSurfaceSize';

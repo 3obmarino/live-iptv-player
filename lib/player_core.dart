@@ -11,37 +11,46 @@ import 'models.dart';
 import 'l10n.dart';
 import 'video_surface.dart';
 
-/// Playback engine shared by the TV screens: opens channels, reconnects
-/// dropped streams, reports status. UI listens via ChangeNotifier.
+/// Playback engine shared by the TV app and the phone/desktop player
+/// screen: opens channels, reconnects dropped streams, reports status. UI
+/// listens via ChangeNotifier.
 class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
-  PlayerCore() {
+  /// [tag]: name in the player log ('tv', 'p'). [startTimeout]: reopen a
+  /// channel when nothing has started by then. [volume]: 0-100, kept for
+  /// new players (see [setVolume]); null leaves mpv's default.
+  PlayerCore({
+    this.tag = 'tv',
+    this.startTimeout = const Duration(seconds: 10),
+    double? volume,
+  }) : _volume = volume {
     WidgetsBinding.instance.addObserver(this);
     _create();
   }
 
-  /// The current mpv player and its video output. On Android both are
-  /// released while another app is in front and made anew on return, so
-  /// [generation] changes: screens re-attach to [player] and rebuild the
-  /// Video widget when it does.
+  final String tag;
+  final Duration startTimeout;
+  double? _volume;
+
+  /// The current mpv player and its video output. A new one is made when
+  /// the player settings changed (see [play]), so [generation] changes:
+  /// screens re-attach to [player] and rebuild the Video widget when it does.
   late Player player;
   late VideoController controller;
   int generation = 0;
   final List<StreamSubscription<dynamic>> _subs = [];
   late Future<void> _ready;
-  bool _released = false;
 
   /// True while another app is in front: nothing may (re)start playback.
   bool _background = false;
 
   void _create() {
     generation++;
-    _released = false;
     _madeWith = _settingsKey();
     final p = newPlayer();
     player = p;
     final c = VideoController(p, configuration: videoConfig());
     controller = c;
-    attachPlayerLog(p, controller, _subs, 'tv');
+    attachPlayerLog(p, controller, _subs, tag);
     _subs.add(p.stream.error.listen(_onError));
     _subs.add(p.stream.completed.listen((done) {
       if (done) _scheduleRetry('The stream ended');
@@ -85,7 +94,7 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
     _subs.clear();
     _retryTimer?.cancel();
     _startTimer?.cancel();
-    Diag.log('[tv] player settings changed (hwdec=${AppState.I.settings.hwdec}): new player');
+    Diag.log('[$tag] player settings changed (hwdec=${AppState.I.settings.hwdec}): new player');
     _create();
     notifyListeners();
     old.stop().catchError((_) {}).whenComplete(() {
@@ -105,7 +114,7 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _startTimer;
   bool _disposed = false;
 
-  bool get _mayPlay => !_disposed && !_background && !_released;
+  bool get _mayPlay => !_disposed && !_background;
 
   /// Before the first channel: the video output exists, its surface has its
   /// final size (see VideoSurface), then the live-stream settings.
@@ -117,6 +126,14 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
     }
     await VideoSurface.presize(p, c);
     await tuneForLive(p);
+    final v = _volume;
+    if (v != null) await p.setVolume(v);
+  }
+
+  /// Volume 0-100 for this player and the ones made after it.
+  void setVolume(double v) {
+    _volume = v;
+    player.setVolume(v);
   }
 
   /// Counts [play] calls: when zapping fast, an older call that is still
@@ -130,7 +147,7 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
     final gen = generation;
     await _ready;
     if (seq != _playSeq || !_mayPlay || gen != generation) return;
-    Diag.log('[tv] open channel #${c.number} "${c.name}"');
+    Diag.log('[$tag] open channel #${c.number} "${c.name}"');
     AppState.I.addRecent(c);
     _retryTimer?.cancel();
     _retries = 0;
@@ -143,8 +160,8 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
     if (seq != _playSeq) return;
     if (!_mayPlay || gen != generation) {
       // The app went to the background while the channel was opening.
-      Diag.log('[tv] left the app while opening: not playing');
-      if (!_released) player.stop().catchError((_) {});
+      Diag.log('[$tag] left the app while opening: not playing');
+      if (!_disposed) player.stop().catchError((_) {});
       return;
     }
     _watchStart();
@@ -155,9 +172,9 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
   /// still reports "playing". Reopen if nothing has started after 10 s.
   void _watchStart() {
     _startTimer?.cancel();
-    _startTimer = Timer(const Duration(seconds: 10), () {
+    _startTimer = Timer(startTimeout, () {
       if (_mayPlay && channel != null && !streamStarted(player)) {
-        Diag.log('[tv] nothing started after 10 s: reopening');
+        Diag.log('[$tag] nothing started after ${startTimeout.inSeconds} s: reopening');
         _scheduleRetry('No picture or sound');
       }
     });
@@ -187,7 +204,7 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     _retries++;
-    Diag.log('[tv] retry $_retries after: $reason');
+    Diag.log('[$tag] retry $_retries after: $reason');
     notifyListeners();
     _retryTimer?.cancel();
     final gen = generation;
@@ -204,8 +221,10 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
   /// it again (watchdog, retries, error handling, a channel still opening),
   /// so nothing keeps playing or downloading while another app (HBO Max,
   /// TV 2 Play ...) is in front. On return the channel starts again.
+  /// Android only: on Windows the player keeps playing when minimised.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!Platform.isAndroid) return;
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       if (_background || _disposed) return;
       _background = true;
@@ -213,14 +232,10 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
       _startTimer?.cancel();
       // Stopping ends the download and frees mpv's decoder and buffers.
       // (Disposing the whole player here left a black picture on return.)
-      Diag.log('[tv] app in background: stopping the player');
+      Diag.log('[$tag] app in background: stopping the player');
       player.stop();
     } else if (state == AppLifecycleState.resumed && _background) {
       _background = false;
-      if (_released && !_disposed) {
-        _create();
-        notifyListeners();
-      }
       retry();
     }
   }
@@ -231,13 +246,11 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
     _disposed = true;
     _retryTimer?.cancel();
     _startTimer?.cancel();
-    if (!_released) {
-      for (final s in _subs) {
-        s.cancel();
-      }
-      _released = true;
-      player.dispose();
+    for (final s in _subs) {
+      s.cancel();
     }
+    _subs.clear();
+    player.dispose();
     super.dispose();
   }
 }

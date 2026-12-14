@@ -657,12 +657,8 @@ class _TvHomeState extends State<TvHome> {
         decoration: BoxDecoration(
             color: const Color(0xE6000000), borderRadius: BorderRadius.circular(14)),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (!_core.failed)
-            const SizedBox(
-                width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5)),
-          if (_core.failed)
-            Text(tr('Could not play this channel'),
-                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600)),
+          Text(tr('Could not play this channel'),
+              style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600)),
           const SizedBox(height: 10),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),

@@ -81,16 +81,19 @@ class _PlayerSettingsScreenState extends State<PlayerSettingsScreen> {
               const SizedBox(height: 24),
               Text(tr('Changes apply to the next channel you open.'),
                   style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12.5)),
-              const SizedBox(height: 24),
-              Text(tr('Keyboard in the player'), style: TextStyle(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 8),
-              Text(
-                tr('↑ / ↓  or  PgUp / PgDn   change channel\n') +
-                    tr('← / →   volume        M   mute\n') +
-                    tr('Space   pause         F   fullscreen (or double-click)\n') +
-                    tr('L   channel list      I   programme info      Esc   back'),
-                style: TextStyle(color: cs.onSurfaceVariant, height: 1.6),
-              ),
+              // Keyboard shortcuts: not on TV (remote control only).
+              if (!kTvBuild) ...[
+                const SizedBox(height: 24),
+                Text(tr('Keyboard in the player'), style: TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 8),
+                Text(
+                  tr('↑ / ↓  or  PgUp / PgDn   change channel\n') +
+                      tr('← / →   volume        M   mute\n') +
+                      tr('Space   pause         F   fullscreen (or double-click)\n') +
+                      tr('L   channel list      I   programme info      Esc   back'),
+                  style: TextStyle(color: cs.onSurfaceVariant, height: 1.6),
+                ),
+              ],
             ],
           );
         },

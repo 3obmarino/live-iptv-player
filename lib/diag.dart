@@ -124,7 +124,7 @@ class Diag {
       try {
         final ok = await _ch.invokeMethod<bool>(
             'shareText', {'text': share, 'subject': 'LiveTV Player log $stamp'});
-        if (ok == true) return 'Choose where to send the log';
+        if (ok == true) return tr('Choose where to send the log');
       } catch (_) {}
     }
     try {

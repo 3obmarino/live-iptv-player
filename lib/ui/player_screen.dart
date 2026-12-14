@@ -9,11 +9,8 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../app_state.dart';
-import '../diag.dart';
-import '../player_core.dart'
-    show videoConfig, tuneForLive, streamStarted, newPlayer, attachPlayerLog, qualityBadges;
+import '../player_core.dart' show PlayerCore, qualityBadges;
 import '../models.dart' show Channel;
-import '../video_surface.dart';
 import 'common.dart';
 import '../l10n.dart';
 
@@ -30,12 +27,14 @@ class PlayerScreen extends StatefulWidget {
   State<PlayerScreen> createState() => _PlayerScreenState();
 }
 
-class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver {
-  late Player _player;
-  late VideoController _controller;
-  int _playerGen = 0; // new Video widget when the player is renewed
+class _PlayerScreenState extends State<PlayerScreen> {
+  /// Playback (open, retries, watchdog, background stop on Android, new
+  /// player on changed settings) is the same engine the TV app uses.
+  late final PlayerCore _core;
+  Player get _player => _core.player;
   late int _index;
   final List<StreamSubscription<dynamic>> _subs = [];
+  int _attachedGen = -1;
   final _focus = FocusNode();
 
   bool _fullscreen = false;
@@ -46,13 +45,11 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   bool _showList = false;
   ScrollController? _listCtrl;
 
-  String? _status; // only set when the channel finally failed
-  bool _failed = false;
-  bool _loading = true; // calm spinner until picture or sound arrives
-  int _retries = 0;
-  Timer? _retryTimer;
+  String? get _status => _core.status; // only set when the channel finally failed
+  bool get _failed => _core.failed;
+  bool get _loading => _core.loading; // calm spinner until picture or sound arrives
+  bool get _playing => _core.playing;
 
-  bool _playing = false;
   double _volume = 100;
   double _volumeBeforeMute = 100;
   List<AudioTrack> _audioTracks = const [];
@@ -67,8 +64,9 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     super.initState();
     _index = (widget.index < 0 || widget.index >= widget.playlist.length) ? 0 : widget.index;
     _volume = AppState.I.settings.volume;
-    WidgetsBinding.instance.addObserver(this);
-    _createPlayer();
+    _core = PlayerCore(tag: 'p', startTimeout: const Duration(seconds: 8), volume: _volume);
+    _core.addListener(_onCore);
+    _attach();
     if (!_desktop) {
       SystemChrome.setPreferredOrientations(
           [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
@@ -78,134 +76,45 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     _clock = Timer.periodic(const Duration(seconds: 20), (_) {
       if (mounted && _controls) setState(() {});
     });
-    _configure().then((_) {
-      _configured = true;
-      // Sent to the background while setting up: the channel opens when
-      // the app comes back (see didChangeAppLifecycleState), not hidden now.
-      if (!mounted || _wasBackgrounded) return;
-      _open();
-    });
+    _open();
   }
 
-  void _createPlayer() {
-    _player = newPlayer();
-    _controller = VideoController(_player, configuration: videoConfig());
-    attachPlayerLog(_player, _controller, _subs, 'p$_playerGen');
-    _subs.add(_player.stream.error.listen(_onError));
-    // Quality tags (FHD / STEREO) appear once the stream reports them.
-    _subs.add(_player.stream.videoParams.listen((_) { if (mounted) setState(() {}); }));
-    _subs.add(_player.stream.audioParams.listen((_) { if (mounted) setState(() {}); }));
-    _subs.add(_player.stream.completed.listen((done) {
-      if (done) _scheduleRetry('The stream ended');
-    }));
-    _subs.add(_player.stream.playing.listen((playing) {
-      if (!mounted) return;
-      setState(() => _playing = playing);
-    }));
-    void started(_) {
-      if (!mounted || !streamStarted(_player)) return;
-      _startTimer?.cancel();
-      _retries = 0;
-      if (_status != null || _failed || _loading) {
-        setState(() {
-          _status = null;
-          _failed = false;
-          _loading = false;
-        });
-      }
+  void _onCore() {
+    // A new player (changed settings): follow its streams.
+    if (_attachedGen != _core.generation) _attach();
+    if (mounted) setState(() {});
+  }
+
+  /// Quality tags, volume and audio tracks follow the current player.
+  void _attach() {
+    for (final s in _subs) {
+      s.cancel();
     }
-    _subs.add(_player.stream.width.listen(started));
-    _subs.add(_player.stream.audioParams.listen(started));
-    _subs.add(_player.stream.volume.listen((v) {
+    _subs.clear();
+    _attachedGen = _core.generation;
+    final st = _player.stream;
+    // Quality tags (FHD / STEREO) appear once the stream reports them.
+    _subs.add(st.videoParams.listen((_) { if (mounted) setState(() {}); }));
+    _subs.add(st.audioParams.listen((_) { if (mounted) setState(() {}); }));
+    _subs.add(st.volume.listen((v) {
       if (mounted) setState(() => _volume = v);
     }));
-    _subs.add(_player.stream.tracks.listen((t) {
+    _subs.add(st.tracks.listen((t) {
       if (!mounted) return;
       setState(() {
         _audioTracks =
             t.audio.where((a) => a.id != 'auto' && a.id != 'no').toList();
       });
     }));
-    _subs.add(_player.stream.track.listen((t) {
+    _subs.add(st.track.listen((t) {
       if (mounted) setState(() => _audioTrack = t.audio);
     }));
   }
 
-  /// Some providers answer the first request for a channel that isn't
-  /// running yet with a short HLS playlist that mpv refuses to play, while
-  /// mpv still reports "playing" (black screen, no sound; opening it again
-  /// worked). Reopen automatically if nothing has started after 8 s.
-  Timer? _startTimer;
-  void _watchStart() {
-    _startTimer?.cancel();
-    _startTimer = Timer(const Duration(seconds: 8), () {
-      if (mounted && !_wasBackgrounded && !streamStarted(_player)) {
-        Diag.log('[p$_playerGen] nothing started after 8 s: reopening');
-        _scheduleRetry('No picture or sound');
-      }
-    });
-  }
-
-  bool _configured = false;
-
-  Future<void> _configure() async {
-    // Wait until the video output exists before the first open.
-    try {
-      await _controller.platform.future.timeout(const Duration(seconds: 5));
-    } catch (_) {}
-    // Android: the surface gets its final size now, before anything plays
-    // (see VideoSurface: avoids rebuilding the decoder during playback).
-    await VideoSurface.presize(_player, _controller);
-    await tuneForLive(_player);
-    await _player.setVolume(_volume);
-  }
-
   void _open() {
-    final c = _channel;
-    Diag.log('[p$_playerGen] open channel #${c.number} "${c.name}"');
-    AppState.I.addRecent(c);
-    _retryTimer?.cancel();
-    setState(() {
-      _status = null;
-      _failed = false;
-      _loading = true;
-      _audioTracks = const [];
-    });
+    setState(() => _audioTracks = const []);
     _showControls();
-    _player.open(Media(AppState.I.streamUrlFor(c)));
-    _watchStart();
-  }
-
-  void _onError(String e) {
-    if (!mounted || _wasBackgrounded) return;
-    // mpv reports harmless errors while a stream plays fine; only a stream
-    // that never started (no picture size, no sound format) needs a retry.
-    if (streamStarted(_player)) return;
-    if (_retryTimer?.isActive ?? false) return; // one retry per burst
-    _scheduleRetry(e);
-  }
-
-  void _scheduleRetry(String reason) {
-    // Never start the stream again while another app is in front.
-    if (!mounted || _wasBackgrounded) return;
-    if (_retries >= 5) {
-      setState(() {
-        _failed = true;
-        _loading = false;
-        _status = tr('This channel isn\'t responding right now. Try again in a moment, or pick another channel.');
-      });
-      return;
-    }
-    _retries++;
-    Diag.log('[p$_playerGen] retry $_retries after: $reason');
-    _retryTimer?.cancel();
-    _retryTimer = Timer(Duration(seconds: 2 * _retries), () {
-      if (mounted && !_wasBackgrounded) {
-        Diag.log('[p$_playerGen] retry $_retries');
-        _player.open(Media(AppState.I.streamUrlFor(_channel)));
-        _watchStart();
-      }
-    });
+    _core.play(_channel);
   }
 
   // ---------------------------------------------------------------- actions
@@ -216,7 +125,6 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   }
 
   void _playIndex(int i) {
-    _retries = 0;
     _index = i;
     _open();
   }
@@ -265,7 +173,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   void _setVolume(double v, {bool persist = false}) {
     final nv = v.clamp(0.0, 100.0).toDouble();
     setState(() => _volume = nv);
-    _player.setVolume(nv);
+    _core.setVolume(nv);
     if (persist && nv > 0) {
       AppState.I.settings.volume = nv;
       _saveTimer?.cancel();
@@ -300,31 +208,8 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     });
   }
 
-  bool _wasBackgrounded = false;
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (_desktop) return; // desktop keeps playing when minimised
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
-      if (!_wasBackgrounded) {
-        _wasBackgrounded = true;
-        _retryTimer?.cancel();
-        _startTimer?.cancel();
-        Diag.log('[p$_playerGen] app in background: stopping');
-        _player.stop();
-      }
-    } else if (state == AppLifecycleState.resumed && _wasBackgrounded) {
-      _wasBackgrounded = false;
-      _retries = 0;
-      // Still setting up: _configure()'s then() opens the channel.
-      if (_configured) _open();
-    }
-  }
-
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _startTimer?.cancel();
     if (_saveTimer?.isActive ?? false) {
       _saveTimer!.cancel();
       AppState.I.save();
@@ -332,7 +217,6 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     for (final s in _subs) {
       s.cancel();
     }
-    _retryTimer?.cancel();
     _hideTimer?.cancel();
     _clock?.cancel();
     _listCtrl?.dispose();
@@ -341,7 +225,8 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
       SystemChrome.setPreferredOrientations(const []);
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }
-    _player.dispose();
+    _core.removeListener(_onCore);
+    _core.dispose();
     _focus.dispose();
     super.dispose();
   }
@@ -402,8 +287,8 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
                           if (v.abs() > 300) _zap(v < 0 ? 1 : -1);
                         },
                         child: Video(
-                            key: ValueKey(_playerGen),
-                            controller: _controller,
+                            key: ValueKey(_core.generation),
+                            controller: _core.controller,
                             controls: NoVideoControls),
                       ),
                       IgnorePointer(
@@ -497,7 +382,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
                       _toggleFullscreen),
                 _iconBtn(
                   fav ? Icons.star_rounded : Icons.star_outline_rounded,
-                  fav ? 'Remove from favourites' : tr('Add to favourites'),
+                  fav ? tr('Remove from favourites') : tr('Add to favourites'),
                   () => setState(() => AppState.I.toggleFavorite(_channel)),
                   color: fav ? kAccent : Colors.white,
                 ),
@@ -514,7 +399,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
                 size: 40),
             const SizedBox(width: 36),
             Tooltip(
-              message: _playing ? 'Pause (Space)' : 'Play (Space)',
+              message: _playing ? tr('Pause (Space)') : tr('Play (Space)'),
               child: InkResponse(
                 onTap: () {
                   _player.playOrPause();
@@ -744,10 +629,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
         if (_failed) ...[
           const SizedBox(height: 14),
           FilledButton(
-            onPressed: () {
-              _retries = 0;
-              _open();
-            },
+            onPressed: _open,
             child: Text(tr('Try again')),
           ),
         ],
