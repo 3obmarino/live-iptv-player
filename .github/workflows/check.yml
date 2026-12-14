@@ -1,7 +1,8 @@
 name: Check (analyze + test)
 
 # Runs on work branches (not main) before they are merged: flutter analyze and
-# the parsing tests. No builds, no release.
+# the parsing tests, compared with main, so new findings stand out. No builds,
+# no release. The result is written to the run's summary page.
 on:
   push:
     branches-ignore: [main, ui-test-shots]
@@ -15,14 +16,36 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
           flutter-version: '3.24.5'
           cache: true
       - run: flutter pub get
-      - name: flutter analyze
-        run: flutter analyze
+
+      - name: flutter analyze (this branch and main)
+        run: |
+          flutter analyze > analyze-branch.txt 2>&1; echo $? > analyze-branch.code
+          git worktree add ../base origin/main -f >/dev/null 2>&1
+          (cd ../base && flutter pub get >/dev/null 2>&1 && flutter analyze > ../analyze-main.txt 2>&1); true
+          grep -E '^ *(info|warning|error) ' analyze-branch.txt | sed -E 's/ *- *[^ ]+:[0-9]+:[0-9]+ *- */ - /' | sort > b.txt || true
+          grep -E '^ *(info|warning|error) ' ../analyze-main.txt | sed -E 's/ *- *[^ ]+:[0-9]+:[0-9]+ *- */ - /' | sort > m.txt || true
+          {
+            echo "## flutter analyze"
+            echo "Branch: $(grep -cE '^ *(info|warning|error) ' analyze-branch.txt || true) finding(s) · main: $(grep -cE '^ *(info|warning|error) ' ../analyze-main.txt || true) finding(s)"
+            echo; echo "### New on this branch (not on main)"; echo '```'
+            comm -23 b.txt m.txt | head -100; echo '```'
+            echo; echo "### All findings on this branch"; echo '```'
+            grep -E '^ *(info|warning|error) ' analyze-branch.txt | head -150; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if grep -qE '^ *error ' analyze-branch.txt || [ -n "$(comm -23 b.txt m.txt)" ]; then exit 1; fi
+
       - name: flutter test
         if: always()
-        run: flutter test test/parsing_test.dart
+        run: |
+          set -o pipefail
+          flutter test test/parsing_test.dart 2>&1 | tee test.txt; code=$?
+          { echo "## flutter test test/parsing_test.dart"; echo '```'; tail -40 test.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
