@@ -31,8 +31,8 @@ jobs:
           flutter analyze > analyze-branch.txt 2>&1
           git worktree add ../base origin/main -f >/dev/null 2>&1
           (cd ../base && flutter pub get >/dev/null 2>&1 && flutter analyze > ../analyze-main.txt 2>&1); true
-          grep -E '^ *(info|warning|error) ' analyze-branch.txt | sed -E 's/ *- *[^ ]+:[0-9]+:[0-9]+ *- */ - /' | sort > b.txt || true
-          grep -E '^ *(info|warning|error) ' ../analyze-main.txt | sed -E 's/ *- *[^ ]+:[0-9]+:[0-9]+ *- */ - /' | sort > m.txt || true
+          grep -E '^ *(info|warning|error) ' analyze-branch.txt | sed -E 's/:[0-9]+:[0-9]+ / /' | sort > b.txt || true
+          grep -E '^ *(info|warning|error) ' ../analyze-main.txt | sed -E 's/:[0-9]+:[0-9]+ / /' | sort > m.txt || true
           {
             echo "## flutter analyze"
             echo "Branch: $(grep -cE '^ *(info|warning|error) ' analyze-branch.txt || true) finding(s) · main: $(grep -cE '^ *(info|warning|error) ' ../analyze-main.txt || true) finding(s)"
@@ -44,7 +44,7 @@ jobs:
           # Also as annotations (visible on the run page without signing in)
           echo "::notice title=analyze::branch $(wc -l < b.txt) finding(s), main $(wc -l < m.txt) finding(s)"
           grep -E '^ *(info|warning|error) ' analyze-branch.txt | while IFS= read -r l; do
-            key=$(echo "$l" | sed -E 's/ *- *[^ ]+:[0-9]+:[0-9]+ *- */ - /')
+            key=$(echo "$l" | sed -E 's/:[0-9]+:[0-9]+ / /')
             if ! grep -qxF "$key" m.txt; then echo "::error title=new analyze finding::$l"; fi
           done | head -10
           if grep -qE '^ *error ' analyze-branch.txt || [ -n "$(comm -23 b.txt m.txt)" ]; then exit 1; fi
