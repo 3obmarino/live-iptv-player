@@ -76,8 +76,8 @@ class LogoCache {
     if (done != null) return Future.value(done);
     if (_failed.contains(url)) return Future.value(null);
     if (visible) _wanted.add(url);
-    return _loading[url] ??=
-        _download(url).whenComplete(() => _loading.remove(url));
+    return _loading[url] ??= _download(url, visible ? null : _prefetchGen)
+        .whenComplete(() => _loading.remove(url));
   }
 
   static const _maxParallel = 8;
@@ -93,6 +93,10 @@ class LogoCache {
         _active++;
         _release(handOver: true);
       }
+      // The rest of the list waited while the app was in the background.
+      final waiting = _prefetchWaiting;
+      _prefetchWaiting = null;
+      if (waiting != null) _fetchAll(waiting);
     }
   }
 
@@ -140,13 +144,20 @@ class LogoCache {
     _queue.removeAt(i).value.complete();
   }
 
-  static Future<File?> _download(String url) async {
+  /// [prefetchGen]: set for background prefetches. Such a download is
+  /// dropped (not failed) if a newer list replaced its list (another
+  /// profile) before its turn came, unless the logo is on screen by then.
+  static Future<File?> _download(String url, int? prefetchGen) async {
     final f = _fileFor(url);
     if (await f.exists()) {
       _onDisk.add(_nameFor(url));
       return _ready[url] = f;
     }
     await _acquire(url);
+    if (prefetchGen != null && prefetchGen != _prefetchGen && !_wanted.contains(url)) {
+      _release();
+      return null;
+    }
     try {
       final r = await _client.get(Uri.parse(url)).timeout(const Duration(seconds: 15));
       if (r.statusCode != 200 || r.bodyBytes.isEmpty) throw 'HTTP ${r.statusCode}';
@@ -167,13 +178,26 @@ class LogoCache {
 
   static Timer? _prefetchLater;
 
+  /// The rest of the list, kept while the app is in the background when the
+  /// delayed prefetch was due; fetched when the app comes back.
+  static List<String>? _prefetchWaiting;
+
+  /// Bumped by every [prefetch]: queued downloads of an older list are
+  /// dropped (see [_download]).
+  static int _prefetchGen = 0;
+
   /// Download logos in the background, so scrolling the guide rarely waits
   /// for the network. [first] (favourites and recently watched) start at
   /// once; the rest of the list waits [_prefetchDelay], so the first channel
   /// gets the network and CPU to itself at start-up. Logos that come on
   /// screen are always fetched at once (see [fetch]).
   static void prefetch(Iterable<String> urls, {Iterable<String> first = const []}) {
+    // A new list (e.g. another profile) replaces the old one: its delayed
+    // part, its waiting part and its queued downloads go.
     _prefetchLater?.cancel();
+    _prefetchLater = null;
+    _prefetchWaiting = null;
+    _prefetchGen++;
     final now = first.where((u) => u.isNotEmpty).toSet();
     for (final u in now) {
       fetch(u, visible: false);
@@ -183,10 +207,19 @@ class LogoCache {
     if (rest.isEmpty) return;
     _prefetchLater = Timer(_prefetchDelay, () {
       _prefetchLater = null;
-      for (final u in rest) {
-        fetch(u, visible: false);
+      if (_paused) {
+        // In the background: nothing is queued now; it starts on return.
+        _prefetchWaiting = rest;
+        return;
       }
+      _fetchAll(rest);
     });
+  }
+
+  static void _fetchAll(List<String> urls) {
+    for (final u in urls) {
+      fetch(u, visible: false);
+    }
   }
 
   static const _prefetchDelay = Duration(seconds: 12);

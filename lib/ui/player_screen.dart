@@ -13,6 +13,7 @@ import '../diag.dart';
 import '../player_core.dart'
     show videoConfig, tuneForLive, streamStarted, newPlayer, attachPlayerLog, qualityBadges;
 import '../models.dart' show Channel;
+import '../video_surface.dart';
 import 'common.dart';
 import '../l10n.dart';
 
@@ -78,7 +79,10 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
       if (mounted && _controls) setState(() {});
     });
     _configure().then((_) {
-      if (!mounted) return;
+      _configured = true;
+      // Sent to the background while setting up: the channel opens when
+      // the app comes back (see didChangeAppLifecycleState), not hidden now.
+      if (!mounted || _wasBackgrounded) return;
       _open();
     });
   }
@@ -142,11 +146,16 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     });
   }
 
+  bool _configured = false;
+
   Future<void> _configure() async {
     // Wait until the video output exists before the first open.
     try {
       await _controller.platform.future.timeout(const Duration(seconds: 5));
     } catch (_) {}
+    // Android: the surface gets its final size now, before anything plays
+    // (see VideoSurface: avoids rebuilding the decoder during playback).
+    await VideoSurface.presize(_player, _controller);
     await tuneForLive(_player);
     await _player.setVolume(_volume);
   }
@@ -307,7 +316,8 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     } else if (state == AppLifecycleState.resumed && _wasBackgrounded) {
       _wasBackgrounded = false;
       _retries = 0;
-      _open();
+      // Still setting up: _configure()'s then() opens the channel.
+      if (_configured) _open();
     }
   }
 
@@ -690,7 +700,10 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     return PopupMenuButton<int>(
       tooltip: tr('Audio track'),
       onOpened: () => _overBars = true,
+      // The menu closes either way: let the controls hide again afterwards.
+      onCanceled: () => _overBars = false,
       onSelected: (i) {
+        _overBars = false;
         _player.setAudioTrack(_audioTracks[i]);
         _showControls();
       },

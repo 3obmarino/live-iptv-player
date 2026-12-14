@@ -9,6 +9,7 @@ import 'app_state.dart';
 import 'diag.dart';
 import 'models.dart';
 import 'l10n.dart';
+import 'video_surface.dart';
 
 /// Playback engine shared by the TV screens: opens channels, reconnects
 /// dropped streams, reports status. UI listens via ChangeNotifier.
@@ -35,9 +36,11 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
   void _create() {
     generation++;
     _released = false;
+    _madeWith = _settingsKey();
     final p = newPlayer();
     player = p;
-    controller = VideoController(p, configuration: videoConfig());
+    final c = VideoController(p, configuration: videoConfig());
+    controller = c;
     attachPlayerLog(p, controller, _subs, 'tv');
     _subs.add(p.stream.error.listen(_onError));
     _subs.add(p.stream.completed.listen((done) {
@@ -61,7 +64,33 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
     }
     _subs.add(p.stream.width.listen(started));
     _subs.add(p.stream.audioParams.listen(started));
-    _ready = _configure();
+    _ready = _configure(p, c);
+  }
+
+  /// The hardware decoding and user agent settings the current player was
+  /// made with. Changed in the settings, they apply from the next channel
+  /// on, with a new player (see [play]).
+  String _madeWith = '';
+  static String _settingsKey() =>
+      '${AppState.I.settings.hwdec}|${AppState.I.settings.userAgent}';
+
+  /// A new player for changed settings: the new one is made first (the
+  /// screens re-attach and the Video widget takes its controller), the old
+  /// one is stopped at once and freed a moment later.
+  void _rebuild() {
+    final old = player;
+    for (final s in _subs) {
+      s.cancel();
+    }
+    _subs.clear();
+    _retryTimer?.cancel();
+    _startTimer?.cancel();
+    Diag.log('[tv] player settings changed (hwdec=${AppState.I.settings.hwdec}): new player');
+    _create();
+    notifyListeners();
+    old.stop().catchError((_) {}).whenComplete(() {
+      Timer(const Duration(seconds: 2), () => old.dispose().catchError((_) {}));
+    });
   }
 
   Channel? channel;
@@ -78,13 +107,29 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
 
   bool get _mayPlay => !_disposed && !_background && !_released;
 
-  Future<void> _configure() => tuneForLive(player);
+  /// Before the first channel: the video output exists, its surface has its
+  /// final size (see VideoSurface), then the live-stream settings.
+  Future<void> _configure(Player p, VideoController c) async {
+    try {
+      await c.platform.future.timeout(const Duration(seconds: 5));
+    } catch (_) {
+      // No video output in time: open anyway (sound, and a later picture).
+    }
+    await VideoSurface.presize(p, c);
+    await tuneForLive(p);
+  }
+
+  /// Counts [play] calls: when zapping fast, an older call that is still
+  /// waiting must not overtake the newest one.
+  int _playSeq = 0;
 
   Future<void> play(Channel c) async {
     channel = c; // remembered, so it starts again on return
+    final seq = ++_playSeq;
+    if (_madeWith != _settingsKey() && _mayPlay) _rebuild();
     final gen = generation;
     await _ready;
-    if (!_mayPlay || gen != generation) return;
+    if (seq != _playSeq || !_mayPlay || gen != generation) return;
     Diag.log('[tv] open channel #${c.number} "${c.name}"');
     AppState.I.addRecent(c);
     _retryTimer?.cancel();
@@ -94,6 +139,8 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
     loading = true;
     notifyListeners();
     await player.open(Media(AppState.I.streamUrlFor(c)));
+    // A newer channel was picked while this one opened: it owns the player.
+    if (seq != _playSeq) return;
     if (!_mayPlay || gen != generation) {
       // The app went to the background while the channel was opening.
       Diag.log('[tv] left the app while opening: not playing');

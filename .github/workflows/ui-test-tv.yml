@@ -51,7 +51,9 @@ jobs:
 
       - name: Build demo TV APK for the emulator (x86_64)
         run: |
-          flutter build apk --release --target-platform android-x64 --dart-define=TV=true --dart-define=DEMO=true
+          # Debug symbols kept apart, so "not responding" (ANR) stacks can be
+          # turned into Dart function names after the run (see below).
+          flutter build apk --release --target-platform android-x64 --dart-define=TV=true --dart-define=DEMO=true --split-debug-info=build/sym
           cp build/app/outputs/flutter-apk/app-release.apk app.apk
 
       - name: Enable KVM
@@ -71,6 +73,29 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: bash tools/ui-test-tv.sh
+
+      - name: Symbolize ANR stacks (Dart function names)
+        if: always()
+        run: |
+          ls shots/anr_*.txt >/dev/null 2>&1 || { echo "no ANR files"; exit 0; }
+          SO=$(find build -name libapp.so -path '*x86_64*' | head -1)
+          SYM=$(ls build/sym/*x64*.symbols | head -1)
+          BID=$(readelf -n "$SO" | awk '/Build ID/{print $3}')
+          LS=$(ls "$ANDROID_HOME"/ndk/*/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-symbolizer | tail -1)
+          echo "libapp build id $BID, symbols $SYM, $LS"
+          for f in shots/anr_*.txt; do
+            case "$f" in *_dart.txt) continue ;; esac
+            awk '/^"main" prio/{f=1} f{print} f&&/^$/{exit}' "$f" | while IFS= read -r line; do
+              if [ -n "$BID" ] && [[ "$line" == *"BuildId: $BID"* ]]; then
+                pc=$(echo "$line" | awk '{print $4}')
+                fn=$("$LS" --obj="$SYM" --functions=linkage "$(printf '0x%x' $((0x$pc - 1)))" | head -2 | tr '\n' ' ')
+                echo "$line  =>  $fn"
+              else
+                echo "$line"
+              fi
+            done > "${f%.txt}_dart.txt"
+            echo "== $f"; grep "=>" "${f%.txt}_dart.txt" | sed 's/.*=>/  =>/' | head -30
+          done
 
       - name: Publish screenshots to the ui-test-shots branch
         if: always()

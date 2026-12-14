@@ -111,7 +111,34 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         try { unregisterReceiver(installReceiver) } catch (_: Exception) {}
+        // A voice search still open when the activity goes away.
+        try { recognizer?.destroy() } catch (_: Exception) {}
+        recognizer = null
+        listenResult = null
         super.onDestroy()
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        if (bootChannel === channel) {
+            bootChannel = null
+            engineAlive = false
+        }
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    companion object {
+        /** True while the app's own Flutter engine lives in this process (also
+         *  while another app is in front). RefreshJob then hands the work to
+         *  it instead of starting a second engine that would write the same
+         *  files (state.json, the channel list and guide caches). */
+        @Volatile
+        var engineAlive = false
+            private set
+
+        /** The running app's channel, for RefreshJob's "backgroundRefresh". */
+        @Volatile
+        var bootChannel: MethodChannel? = null
+            private set
     }
 
     // ---- Updates: install the downloaded APK straight through Android's own
@@ -212,6 +239,11 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "livetv/boot")
+        bootChannel = channel
+        engineAlive = true
+        // A background refresh started before the app was opened stops: the
+        // app itself refreshes when something is due.
+        RefreshJob.stopRunning()
         channel!!
             .setMethodCallHandler { call, result ->
                 when (call.method) {

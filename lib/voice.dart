@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'boot_channel.dart';
 import 'epg.dart';
 import 'l10n.dart';
 import 'models.dart';
@@ -22,9 +23,13 @@ class Voice {
   static void _ensureHandler() {
     if (_handler) return;
     _handler = true;
-    _ch.setMethodCallHandler((call) async {
-      if (call.method == 'voicePartial') partial.value = '${call.arguments ?? ''}';
-      if (call.method == 'voiceState') state.value = '${call.arguments ?? ''}';
+    // Shared with the updater's "installFailed": see BootChannel.
+    BootChannel.on('voicePartial', (call) async {
+      partial.value = '${call.arguments ?? ''}';
+      return null;
+    });
+    BootChannel.on('voiceState', (call) async {
+      state.value = '${call.arguments ?? ''}';
       return null;
     });
   }

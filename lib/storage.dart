@@ -39,8 +39,17 @@ class Store {
       final f = file(name);
       final tmp = file('$name.tmp');
       await tmp.writeAsString(text, flush: true);
-      if (await f.exists()) await f.delete();
-      await tmp.rename(f.path);
+      // rename() replaces the old file in one step, so a crash or power cut
+      // never leaves the app without the file (deleting it first did).
+      try {
+        await tmp.rename(f.path);
+      } on FileSystemException {
+        if (!Platform.isWindows) rethrow;
+        // Windows can refuse to replace a file another program (virus
+        // scanner, backup) has open: delete it and try once more.
+        if (await f.exists()) await f.delete();
+        await tmp.rename(f.path);
+      }
     });
     _pending[name] = next;
     return next;

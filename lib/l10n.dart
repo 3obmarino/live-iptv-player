@@ -212,6 +212,8 @@ const _da = <String, String>{
   'Update failed: {e}': 'Opdatering fejlede: {e}',
   'Android may ask you to allow LiveTV Player to install apps the first time.':
       'Android spørger måske første gang, om LiveTV Player må installere apps.',
+  'The update could not be installed.': 'Opdateringen kunne ikke installeres.',
+  'The update could not be installed: {e}': 'Opdateringen kunne ikke installeres: {e}',
   'Could not verify the update (no checksum published)':
       'Opdateringen kunne ikke kontrolleres (ingen kontrolsum offentliggjort)',
   'The downloaded update failed verification and was deleted':

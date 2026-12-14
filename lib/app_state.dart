@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'boot_channel.dart';
 import 'demo.dart';
 import 'epg.dart';
 import 'models.dart';
@@ -59,6 +60,15 @@ class AppState extends ChangeNotifier {
   Future<void> init({bool background = false}) async {
     _bg = background;
     await Store.init();
+    // Android: the background job asks the running app (still in memory,
+    // sent to the background) to refresh, instead of starting a second
+    // engine that would write the same files. See RefreshJob.kt.
+    if (!background && Platform.isAndroid) {
+      BootChannel.on('backgroundRefresh', (_) async {
+        await refreshForBackgroundJob();
+        return null;
+      });
+    }
     if (kDemo) {
       // Emulator test build: invented channels and guide, no network setup.
       profiles = [
@@ -162,6 +172,26 @@ class AppState extends ChangeNotifier {
         if (DateTime.now().millisecondsSinceEpoch - t < 3 * 60000) return; // app is open
       }
     } catch (_) {}
+    await _refreshDue(loadCaches: true);
+  }
+
+  /// The background job's turn while the app itself is still in memory
+  /// (Android keeps it after HOME): the app does the refresh, so its
+  /// lists and the files on disk stay the same.
+  Future<void> refreshForBackgroundJob() async {
+    if (kDemo) return;
+    Diag.log('[bg] refresh asked by the background job (app in memory)');
+    try {
+      await _refreshDue(loadCaches: false);
+    } catch (_) {
+      // Network or provider trouble: the next run (or the app) tries again.
+    } finally {
+      await Diag.flush();
+    }
+  }
+
+  /// Refreshes the channel list and the guide if they are due.
+  Future<void> _refreshDue({required bool loadCaches}) async {
     final p = active;
     if (p == null) return;
     final now = DateTime.now();
@@ -176,9 +206,9 @@ class AppState extends ChangeNotifier {
       Diag.log('[bg] nothing due');
       return;
     }
-    await _loadActiveCaches();
-    if (channelsStale) await refreshChannels(p, silent: true);
-    if (epgDue) await refreshEpg();
+    if (loadCaches) await _loadActiveCaches();
+    if (channelsStale && !loadingChannels) await refreshChannels(p, silent: true);
+    if (epgDue && !epgLoading) await refreshEpg();
   }
 
   Future<void> _loadActiveCaches() async {
