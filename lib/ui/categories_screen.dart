@@ -62,7 +62,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 const SizedBox(width: 8),
                 if (star)
                   IconButton(
-                    tooltip: fav ? 'Remove favourite category' : tr('Favourite category'),
+                    tooltip: fav ? tr('Remove favourite category') : tr('Favourite category'),
                     icon: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded,
                         color: fav ? accentOf(context) : cs.onSurfaceVariant),
                     onPressed: () => s.toggleFavoriteCategory(id),

@@ -94,8 +94,6 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private var voiceResult: MethodChannel.Result? = null
-    private val voiceRequest = 4711
     private var pickResult: MethodChannel.Result? = null
     private val pickRequest = 4712
     private var openedFile: String? = null // backup opened from a file manager
@@ -111,7 +109,34 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         try { unregisterReceiver(installReceiver) } catch (_: Exception) {}
+        // A voice search still open when the activity goes away.
+        try { recognizer?.destroy() } catch (_: Exception) {}
+        recognizer = null
+        listenResult = null
         super.onDestroy()
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        if (bootChannel === channel) {
+            bootChannel = null
+            engineAlive = false
+        }
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    companion object {
+        /** True while the app's own Flutter engine lives in this process (also
+         *  while another app is in front). RefreshJob then hands the work to
+         *  it instead of starting a second engine that would write the same
+         *  files (state.json, the channel list and guide caches). */
+        @Volatile
+        var engineAlive = false
+            private set
+
+        /** The running app's channel, for RefreshJob's "backgroundRefresh". */
+        @Volatile
+        var bootChannel: MethodChannel? = null
+            private set
     }
 
     // ---- Updates: install the downloaded APK straight through Android's own
@@ -189,29 +214,17 @@ class MainActivity : FlutterActivity() {
             pickResult = null
             return
         }
-        if (requestCode == voiceRequest) {
-            // Phones return EXTRA_RESULTS; some TV recognizers only fill the
-            // search query extra.
-            val text = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-                ?: data?.getStringExtra(android.app.SearchManager.QUERY)
-            voiceResult?.success(if (resultCode == RESULT_OK || !text.isNullOrBlank()) text else null)
-            voiceResult = null
-            return
-        }
         super.onActivityResult(requestCode, resultCode, data)
     }
-
-    private fun voiceIntent(language: String?, prompt: String?) =
-        Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-            if (!language.isNullOrEmpty()) putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
-            if (!prompt.isNullOrEmpty()) putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
-        }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "livetv/boot")
+        bootChannel = channel
+        engineAlive = true
+        // A background refresh started before the app was opened stops: the
+        // app itself refreshes when something is due.
+        RefreshJob.stopRunning()
         channel!!
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -277,27 +290,6 @@ class MainActivity : FlutterActivity() {
                         result,
                         call.argument<String>("hint") ?: ""
                     )
-                    // Voice search with the device's speech recognizer (Google on
-                    // phones and Google TV). Returns the text, or null.
-                    "voiceAvailable" -> result.success(
-                        voiceIntent(null, null).resolveActivity(packageManager) != null
-                    )
-                    "voiceSearch" -> {
-                        val intent = voiceIntent(call.argument<String>("language"), call.argument<String>("prompt"))
-                        if (intent.resolveActivity(packageManager) == null) {
-                            result.success(null)
-                        } else {
-                            voiceResult?.success(null)
-                            voiceResult = result
-                            try {
-                                @Suppress("DEPRECATION")
-                                startActivityForResult(intent, voiceRequest)
-                            } catch (e: Exception) {
-                                voiceResult = null
-                                result.success(null)
-                            }
-                        }
-                    }
                     // Backup files: the app's own ones in Download, a picked file,
                     // or one opened with "Open with LiveTV Player".
                     "listBackups" -> result.success(listBackups(call.argument<String>("prefix") ?: ""))

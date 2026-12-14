@@ -249,7 +249,7 @@ class _ChannelCheckScreenState extends State<ChannelCheckScreen> {
                   OutlinedButton.icon(
                     onPressed: () => setState(() => _stop = true),
                     icon: const Icon(Icons.stop_rounded),
-                    label: const Text('Stop'),
+                    label: Text(tr('Stop')),
                   )
                 else
                   FilledButton.icon(

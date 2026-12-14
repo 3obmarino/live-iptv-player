@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -13,6 +14,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart' show describeError;
+import 'boot_channel.dart';
 import 'l10n.dart';
 
 /// Build number baked in by CI (--dart-define=APP_BUILD=N). 0 = local build.
@@ -92,6 +94,19 @@ class Updater extends ChangeNotifier {
   Timer? _timer;
 
   void start() {
+    // Android's installer reports a failed install (e.g. not enough space,
+    // or a signature that does not match) after installApk has returned.
+    BootChannel.on('installFailed', (call) async {
+      final msg = '${call.arguments ?? ''}'.trim();
+      Diag.log('[update] install failed: $msg');
+      installing = false;
+      progress = null;
+      error = msg.isEmpty
+          ? tr('The update could not be installed.')
+          : tr('The update could not be installed: {e}', {'e': msg});
+      notifyListeners();
+      return null;
+    });
     _cleanOldDownloads();
     if (appBuild == 0) return;
     Timer(const Duration(seconds: 5), check);
@@ -284,7 +299,10 @@ class Updater extends ChangeNotifier {
       await file.delete().catchError((_) => file);
       throw Exception(tr('Could not verify the update (no checksum published)'));
     }
-    final actual = (await sha256.bind(file.openRead()).first).toString();
+    // Hashing a ~50 MB APK takes a moment: do it off the UI thread.
+    final path = file.path;
+    final actual = await Isolate.run(
+        () async => (await sha256.bind(File(path).openRead()).first).toString());
     if (actual != expected) {
       await file.delete().catchError((_) => file);
       throw Exception(tr('The downloaded update failed verification and was deleted'));

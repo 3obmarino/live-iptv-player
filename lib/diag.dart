@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -34,19 +36,69 @@ class Diag {
     return out;
   }
 
+  static const _maxBytes = 300 * 1024;
+
+  /// Lines waiting to be written. log() only adds to this list (no disk
+  /// work on the UI thread); [flush] writes them in one go shortly after.
+  static final List<String> _pending = [];
+  static Timer? _flushTimer;
+  static Future<void>? _writing;
+
+  /// Size of the log file, counted in memory after the first write.
+  static int? _size;
+
   static void log(String msg) {
     if (!enabled) return;
     try {
-      final f = file;
-      if (f.existsSync() && f.lengthSync() > 300 * 1024) {
-        f.writeAsStringSync('--- log restarted ---\n');
-      }
       final ms = DateTime.now().difference(_t0).inMilliseconds;
-      f.writeAsStringSync(
-          '${DateTime.now().toIso8601String().substring(0, 23)} '
-          '+${(ms / 1000).toStringAsFixed(2)}s  ${redact(msg)}\n',
-          mode: FileMode.append);
+      _pending.add('${DateTime.now().toIso8601String().substring(0, 23)} '
+          '+${(ms / 1000).toStringAsFixed(2)}s  ${redact(msg)}\n');
+      if (_pending.length >= 200) {
+        unawaited(flush());
+      } else {
+        _flushTimer ??= Timer(const Duration(milliseconds: 500), () {
+          _flushTimer = null;
+          unawaited(flush());
+        });
+      }
     } catch (_) {}
+  }
+
+  /// Writes the waiting lines to the file (asynchronously, one write at a
+  /// time). The file starts over when it passes ~300 KB, as before.
+  static Future<void> flush() async {
+    _flushTimer?.cancel();
+    _flushTimer = null;
+    while (_writing != null) {
+      await _writing;
+    }
+    if (_pending.isEmpty) return;
+    final text = _pending.join();
+    _pending.clear();
+    final w = _write(text);
+    _writing = w;
+    try {
+      await w;
+    } finally {
+      _writing = null;
+    }
+  }
+
+  static Future<void> _write(String text) async {
+    try {
+      final f = file;
+      _size ??= await f.exists() ? await f.length() : 0;
+      if (_size! > _maxBytes) {
+        const restart = '--- log restarted ---\n';
+        await f.writeAsString(restart);
+        _size = restart.length;
+      }
+      final bytes = utf8.encode(text);
+      await f.writeAsBytes(bytes, mode: FileMode.append);
+      _size = _size! + bytes.length;
+    } catch (_) {
+      _size = null; // count again from the file next time
+    }
   }
 
   static const _ch = MethodChannel('livetv/boot');
@@ -55,6 +107,7 @@ class Diag {
   /// share menu. TV / no share menu: a copy in the Download folder.
   /// Returns a short message for the user.
   static Future<String> share({required bool tv}) async {
+    await flush(); // include lines that are still waiting
     final f = file;
     if (!f.existsSync() || f.lengthSync() == 0) {
       return tr('The log is empty – play a channel first');
@@ -71,7 +124,7 @@ class Diag {
       try {
         final ok = await _ch.invokeMethod<bool>(
             'shareText', {'text': share, 'subject': 'LiveTV Player log $stamp'});
-        if (ok == true) return 'Choose where to send the log';
+        if (ok == true) return tr('Choose where to send the log');
       } catch (_) {}
     }
     try {

@@ -14,6 +14,7 @@ import 'ui/live_screen.dart';
 import 'ui/profiles_screen.dart';
 import 'tv/tv_home.dart';
 import 'updater.dart';
+import 'video_surface.dart';
 import 'voice.dart';
 import 'window_state.dart';
 import 'ui/release_notes.dart';
@@ -23,6 +24,8 @@ import 'reminders.dart';
 const appTitle = 'LiveTV Player';
 
 Future<void> main() async {
+  // Our binding first (Android: fixed-size video surface, see VideoSurface).
+  AppBinding();
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
   if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {

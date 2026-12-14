@@ -185,9 +185,16 @@ class TvGuideState extends State<TvGuide> {
   }
 
   static String dateTimeLabel(DateTime d) {
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return '${days[d.weekday - 1]} ${d.day} ${months[d.month - 1]}  ${fmtTime(d)}';
+    final da = L10n.isDanish;
+    final days = da
+        ? const ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn']
+        : const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final months = da
+        ? const ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
+        : const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    // Danish: "Man 14. dec", English: "Mon 14 Dec".
+    final day = da ? '${d.day}.' : '${d.day}';
+    return '${days[d.weekday - 1]} $day ${months[d.month - 1]}  ${fmtTime(d)}';
   }
 
   @override
@@ -276,7 +283,7 @@ class TvGuideState extends State<TvGuide> {
                 const SizedBox(height: 10),
                 Expanded(
                   child: Text(
-                    sel == null ? 'No TV guide for this channel' : sel.desc,
+                    sel == null ? tr('No TV guide for this channel') : sel.desc,
                     overflow: TextOverflow.fade,
                     style: const TextStyle(color: Colors.white70, fontSize: 15, height: 1.35),
                   ),

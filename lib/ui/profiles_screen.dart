@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../api.dart' show normalizeServer;
 import '../app_state.dart';
 import '../models.dart';
 import 'backup_screen.dart';
@@ -208,7 +209,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       id: e?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
       name: '',
       type: _type,
-      server: normalizeServerInput(_server.text),
+      server: normalizeServer(_server.text),
       username: _user.text.trim(),
       password: _pass.text.trim(),
       m3uUrl: _m3u.text.trim(),
@@ -351,14 +352,4 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       ),
     );
   }
-}
-
-/// Re-exported here so the UI does not import api.dart just for this.
-String normalizeServerInput(String s) {
-  var v = s.trim();
-  if (v.isEmpty) return v;
-  if (!v.contains('://')) v = 'http://$v';
-  final u = Uri.tryParse(v);
-  if (u == null || u.host.isEmpty) return v;
-  return Uri(scheme: u.scheme, host: u.host, port: u.hasPort ? u.port : null).toString();
 }

@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -18,8 +20,18 @@ class Reminder {
 
   String get key => '$channelId@$start';
 
-  /// Small positive id for the Android alarm.
-  int get alarmId => key.hashCode & 0x7fffffff;
+  /// Small positive id for the Android alarm: the first 4 bytes of the
+  /// key's SHA-1, so it is the same in every app run and version (a String's
+  /// hashCode is not guaranteed to be), and a reminder can always be
+  /// cancelled again.
+  int get alarmId {
+    final b = sha1.convert(utf8.encode(key)).bytes;
+    return ((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]) & 0x7fffffff;
+  }
+
+  /// The id earlier versions used (cancelled too, so an alarm set by an
+  /// older version can still be removed).
+  int get legacyAlarmId => key.hashCode & 0x7fffffff;
 
   Map<String, dynamic> toJson() =>
       {'c': channelId, 'n': channelName, 't': title, 's': start, 'e': stop};
@@ -63,6 +75,7 @@ class Reminders extends ChangeNotifier {
     if (i >= 0) {
       final r = items.removeAt(i);
       _native('cancelReminder', {'id': r.alarmId});
+      if (r.legacyAlarmId != r.alarmId) _native('cancelReminder', {'id': r.legacyAlarmId});
       await _save();
       notifyListeners();
       return false;

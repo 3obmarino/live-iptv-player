@@ -77,25 +77,78 @@ shot E1_resumed_a; sleep 3; shot E2_resumed_b
 # while the app is in the background (it used to retry and play hidden).
 # Two zaps land on channel 3 (the demo's channel 2 test stream never loads
 # on the emulator, so a spinner there would say nothing about the app).
+# Only this run's log lines count, and only if the app process is the same
+# before and after HOME: if Android closed the app ("isn't responding"),
+# the result is "invalid" instead of a false ok/failed.
+T0=$(adb shell date +%Y-%m-%dT%H:%M:%S | tr -d '\r')
 fresh
+PID1=$(adb shell pidof "$PKG" | tr -d '\r')
 key KEYCODE_DPAD_DOWN 1
 key KEYCODE_DPAD_DOWN 1
 key KEYCODE_HOME 25
+PID2=$(adb shell pidof "$PKG" | tr -d '\r')
 adb root >/dev/null 2>&1 || true; sleep 3
 adb shell cat "/data/data/$PKG/files/player-log.txt" > "$OUT/player_log_bg.txt" 2>/dev/null || true
-AFTER=$(awk '/app in background/{buf=""; f=1; next} f{buf=buf $0 "\n"} END{printf "%s", buf}' "$OUT/player_log_bg.txt" | grep -E "open channel|retry|reopening" || true)
-if grep -q "app in background" "$OUT/player_log_bg.txt" && [ -z "$AFTER" ]; then
+since() { awk -v t="$T0" '$1 >= t' "$1"; }
+after_bg() { awk '/app in background/{buf=""; f=1; next} f{buf=buf $0 "\n"} END{printf "%s", buf}'; }
+BGN=$(since "$OUT/player_log_bg.txt" | grep -c "app in background" || true)
+AFTER=$(since "$OUT/player_log_bg.txt" | after_bg | grep -E "open channel|retry|reopening" || true)
+if [ -z "$PID1" ] || [ "$PID1" != "$PID2" ]; then
+  echo "BACKGROUND_QUIET=invalid (app process ${PID1:-none} -> ${PID2:-none}: closed, e.g. after 'not responding')" | tee "$OUT/bg_check.txt"
+elif [ "${BGN:-0}" -eq 0 ]; then
+  echo "BACKGROUND_QUIET=invalid (no 'app in background' logged in this run)" | tee "$OUT/bg_check.txt"
+elif [ -z "$AFTER" ]; then
   echo "BACKGROUND_QUIET=ok" | tee "$OUT/bg_check.txt"
 else
   echo "BACKGROUND_QUIET=failed" | tee "$OUT/bg_check.txt"; echo "$AFTER" >> "$OUT/bg_check.txt"
 fi
 adb shell am start -n "$PKG/.MainActivity" >/dev/null; sleep 12
 shot H1_back_after_zap_home; sleep 3; shot H2_back_after_zap_home_b
+PID3=$(adb shell pidof "$PKG" | tr -d '\r')
 adb shell cat "/data/data/$PKG/files/player-log.txt" > "$OUT/player_log_resume.txt" 2>/dev/null || true
-if awk '/app in background/{buf=""; f=1; next} f{buf=buf $0 "\n"} END{printf "%s", buf}' "$OUT/player_log_resume.txt" | grep -q "open channel"; then
+if [ -z "$PID2" ] || [ "$PID2" != "$PID3" ]; then
+  echo "RESUME_OPENS=invalid (app process ${PID2:-none} -> ${PID3:-none}: a new start, not a return)" | tee -a "$OUT/bg_check.txt"
+elif since "$OUT/player_log_resume.txt" | after_bg | grep -A3 "back in front" | grep -q "open channel"; then
   echo "RESUME_OPENS=ok" | tee -a "$OUT/bg_check.txt"
 else
   echo "RESUME_OPENS=failed" | tee -a "$OUT/bg_check.txt"
+fi
+
+# I: switch hardware decoding off in Video player settings, back to TV and
+# zap: the setting applies to the next channel with a new player, and the
+# picture must come back (a new player once stayed black, in 1.1.157).
+T1=$(adb shell date +%Y-%m-%dT%H:%M:%S | tr -d '\r')
+fresh
+key KEYCODE_BACK 3; key KEYCODE_BACK 2
+key KEYCODE_DPAD_LEFT 2; key KEYCODE_DPAD_CENTER 4     # settings
+key KEYCODE_DPAD_DOWN 2; key KEYCODE_DPAD_CENTER 4     # Video player settings
+shot I1_player_settings
+key KEYCODE_DPAD_CENTER 3;              shot I2_hwdec_toggled
+key KEYCODE_BACK 3; key KEYCODE_BACK 3; shot I3_back_from_settings
+key KEYCODE_BACK 3;                     shot I4_watching
+key KEYCODE_DPAD_DOWN 1; key KEYCODE_DPAD_DOWN 12
+shot I5_after_zap; sleep 3; shot I6_after_zap_b
+adb shell cat "/data/data/$PKG/files/player-log.txt" > "$OUT/player_log_hwdec.txt" 2>/dev/null || true
+if awk -v t="$T1" '$1 >= t' "$OUT/player_log_hwdec.txt" | grep -q "player settings changed (hwdec=false)"; then
+  echo "HWDEC_NEW_PLAYER=ok" | tee -a "$OUT/bg_check.txt"
+else
+  echo "HWDEC_NEW_PLAYER=failed" | tee -a "$OUT/bg_check.txt"
+fi
+# The emulator cannot show software-decoded video (mpv's GPU output gets
+# EGL_BAD_ATTRIBUTE from the emulator's EGL), so switch it on again: the
+# second new player must show the picture (hardware decoding works here).
+key KEYCODE_BACK 3; key KEYCODE_BACK 2
+key KEYCODE_DPAD_LEFT 2; key KEYCODE_DPAD_CENTER 4
+key KEYCODE_DPAD_DOWN 2; key KEYCODE_DPAD_CENTER 4
+key KEYCODE_DPAD_CENTER 3;              shot I7_hwdec_on_again
+key KEYCODE_BACK 3; key KEYCODE_BACK 3; key KEYCODE_BACK 3
+key KEYCODE_DPAD_DOWN 1; key KEYCODE_DPAD_DOWN 12
+shot I8_after_zap_hw; sleep 3; shot I9_after_zap_hw_b
+adb shell cat "/data/data/$PKG/files/player-log.txt" > "$OUT/player_log_hwdec.txt" 2>/dev/null || true
+if awk -v t="$T1" '$1 >= t' "$OUT/player_log_hwdec.txt" | awk '/player settings changed \(hwdec=true\)/{f=1} f' | grep -q "Using hardware decoding"; then
+  echo "HWDEC_BACK_ON_DECODING=ok" | tee -a "$OUT/bg_check.txt"
+else
+  echo "HWDEC_BACK_ON_DECODING=failed" | tee -a "$OUT/bg_check.txt"
 fi
 
 # G: Search from the sidebar: type in the Android text field, Enter
