@@ -27,7 +27,8 @@ jobs:
 
       - name: flutter analyze (this branch and main)
         run: |
-          flutter analyze > analyze-branch.txt 2>&1; echo $? > analyze-branch.code
+          set +e +o pipefail
+          flutter analyze > analyze-branch.txt 2>&1
           git worktree add ../base origin/main -f >/dev/null 2>&1
           (cd ../base && flutter pub get >/dev/null 2>&1 && flutter analyze > ../analyze-main.txt 2>&1); true
           grep -E '^ *(info|warning|error) ' analyze-branch.txt | sed -E 's/ *- *[^ ]+:[0-9]+:[0-9]+ *- */ - /' | sort > b.txt || true
@@ -47,12 +48,14 @@ jobs:
             if ! grep -qxF "$key" m.txt; then echo "::error title=new analyze finding::$l"; fi
           done | head -10
           if grep -qE '^ *error ' analyze-branch.txt || [ -n "$(comm -23 b.txt m.txt)" ]; then exit 1; fi
+          exit 0
 
       - name: flutter test
         if: always()
         run: |
-          set -o pipefail
+          set +e -o pipefail
           flutter test test/parsing_test.dart 2>&1 | tee test.txt; code=$?
+          set +o pipefail
           { echo "## flutter test test/parsing_test.dart"; echo '```'; tail -40 test.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           echo "::notice title=test::$(tail -1 test.txt)"
           grep -E 'Error|Expected|Actual|FAILED|\[E\]|error:' test.txt | head -8 | while IFS= read -r l; do echo "::error title=test::$l"; done
