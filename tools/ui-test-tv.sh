@@ -134,6 +134,22 @@ if awk -v t="$T1" '$1 >= t' "$OUT/player_log_hwdec.txt" | grep -q "player settin
 else
   echo "HWDEC_NEW_PLAYER=failed" | tee -a "$OUT/bg_check.txt"
 fi
+# The emulator cannot show software-decoded video (mpv's GPU output gets
+# EGL_BAD_ATTRIBUTE from the emulator's EGL), so switch it on again: the
+# second new player must show the picture (hardware decoding works here).
+key KEYCODE_BACK 3; key KEYCODE_BACK 2
+key KEYCODE_DPAD_LEFT 2; key KEYCODE_DPAD_CENTER 4
+key KEYCODE_DPAD_DOWN 2; key KEYCODE_DPAD_CENTER 4
+key KEYCODE_DPAD_CENTER 3;              shot I7_hwdec_on_again
+key KEYCODE_BACK 3; key KEYCODE_BACK 3; key KEYCODE_BACK 3
+key KEYCODE_DPAD_DOWN 1; key KEYCODE_DPAD_DOWN 12
+shot I8_after_zap_hw; sleep 3; shot I9_after_zap_hw_b
+adb shell cat "/data/data/$PKG/files/player-log.txt" > "$OUT/player_log_hwdec.txt" 2>/dev/null || true
+if awk -v t="$T1" '$1 >= t' "$OUT/player_log_hwdec.txt" | awk '/player settings changed \(hwdec=true\)/{f=1} f' | grep -q "Using hardware decoding"; then
+  echo "HWDEC_BACK_ON_DECODING=ok" | tee -a "$OUT/bg_check.txt"
+else
+  echo "HWDEC_BACK_ON_DECODING=failed" | tee -a "$OUT/bg_check.txt"
+fi
 
 # G: Search from the sidebar: type in the Android text field, Enter
 fresh
