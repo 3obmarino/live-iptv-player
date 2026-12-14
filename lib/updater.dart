@@ -117,6 +117,9 @@ class Updater extends ChangeNotifier {
   /// Remove update installers left behind by earlier updates: %TEMP% on
   /// Windows, the app's cache on Android (a 50 MB APK per update adds up on
   /// TV boxes with little storage). A file still in use is simply skipped.
+  /// The update file of this run (download and install).
+  String? _current;
+
   void _cleanOldDownloads() {
     if (!Platform.isWindows && !Platform.isAndroid) return;
     Timer(const Duration(seconds: 30), () async {
@@ -124,7 +127,11 @@ class Updater extends ChangeNotifier {
         final dir = Platform.isWindows ? Directory.systemTemp : await getTemporaryDirectory();
         for (final f in dir.listSync()) {
           final name = f.uri.pathSegments.isEmpty ? '' : f.uri.pathSegments.last;
-          if (f is File && name.startsWith('LiveTV-update-')) {
+          // Never the update being downloaded or installed right now: the
+          // clean-up runs 30 s after start, and an update started within
+          // those 30 s was deleted under its own download
+          // ("PathNotFoundException ... LiveTV-update-x.apk").
+          if (f is File && name.startsWith('LiveTV-update-') && !installing && f.path != _current) {
             try {
               f.deleteSync();
             } catch (_) {}
@@ -248,6 +255,7 @@ class Updater extends ChangeNotifier {
       final dir = Platform.isWindows ? Directory.systemTemp : await getTemporaryDirectory();
       final ext = Platform.isWindows ? 'exe' : 'apk';
       final file = File('${dir.path}${Platform.pathSeparator}LiveTV-update-${u.version}.$ext');
+      _current = file.path;
       await _download(url, file);
       await _verify(u, url, file);
       if (Platform.isWindows) {
