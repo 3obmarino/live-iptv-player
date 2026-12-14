@@ -40,6 +40,12 @@ jobs:
             echo; echo "### All findings on this branch"; echo '```'
             grep -E '^ *(info|warning|error) ' analyze-branch.txt | head -150; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          # Also as annotations (visible on the run page without signing in)
+          echo "::notice title=analyze::branch $(wc -l < b.txt) finding(s), main $(wc -l < m.txt) finding(s)"
+          grep -E '^ *(info|warning|error) ' analyze-branch.txt | while IFS= read -r l; do
+            key=$(echo "$l" | sed -E 's/ *- *[^ ]+:[0-9]+:[0-9]+ *- */ - /')
+            if ! grep -qxF "$key" m.txt; then echo "::error title=new analyze finding::$l"; fi
+          done | head -10
           if grep -qE '^ *error ' analyze-branch.txt || [ -n "$(comm -23 b.txt m.txt)" ]; then exit 1; fi
 
       - name: flutter test
@@ -48,4 +54,6 @@ jobs:
           set -o pipefail
           flutter test test/parsing_test.dart 2>&1 | tee test.txt; code=$?
           { echo "## flutter test test/parsing_test.dart"; echo '```'; tail -40 test.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=test::$(tail -1 test.txt)"
+          grep -E 'Error|Expected|Actual|FAILED|\[E\]|error:' test.txt | head -8 | while IFS= read -r l; do echo "::error title=test::$l"; done
           exit $code
