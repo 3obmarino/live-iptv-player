@@ -1,0 +1,372 @@
+2026-12-14T17:00:03.846 +0.00s  [tv 0.00s] create player (android sdk_phone64_x86_64-userdebug 14 UE1A.230829.036.A1 11228894 test-keys, hwdec=true, format=ts)
+2026-12-14T17:00:03.876 +0.03s  [tv 0.03s] mpv error media_kit: error: property not found _setProperty(osc, 1)
+2026-12-14T17:00:04.007 +0.16s  [tv 0.16s] video output ready
+2026-12-14T17:00:04.239 +0.39s  [tv 0.39s] texture size 1920.0x1080.0
+2026-12-14T17:00:04.239 +0.39s  [tv 0.39s] texture id 0
+2026-12-14T17:00:04.277 +0.43s  [tv] open channel #1 "Nordic One"
+2026-12-14T17:00:04.292 +0.45s  [tv 0.45s] mpv error media_kit: error: error running command event:5 Pointer: address=0x7b0d65664170
+2026-12-14T17:00:04.293 +0.45s  [tv 0.45s] mpv error media_kit: error: error running command _command(seek, 0.0000, absolute)
+2026-12-14T17:00:04.304 +0.46s  [tv 0.46s] playing=false
+2026-12-14T17:00:04.304 +0.46s  [tv 0.46s] buffering=false
+2026-12-14T17:00:04.304 +0.46s  [tv 0.46s] video nullxnull null 
+2026-12-14T17:00:04.304 +0.46s  [tv 0.46s] tracks video=2 audio=2
+2026-12-14T17:00:04.315 +0.47s  [tv 0.47s] mpv warn playlist: Reading plaintext playlist.
+2026-12-14T17:00:04.316 +0.47s  [tv 0.47s] playing=true
+2026-12-14T17:00:04.316 +0.47s  [tv 0.47s] buffering=true
+2026-12-14T17:00:08.894 +5.05s  [tv 5.05s] tracks video=7 audio=7
+2026-12-14T17:00:08.895 +5.05s  [tv 5.05s] mpv info cplayer: Video --vid=1 (h264 1280x720 60.000fps) (2149 kbps)
+2026-12-14T17:00:08.895 +5.05s  [tv 5.05s] mpv info cplayer: Video --vid=2 (h264 320x184 30.000fps) (246 kbps)
+2026-12-14T17:00:08.895 +5.05s  [tv 5.05s] mpv info cplayer: Video --vid=3 (h264 512x288 30.000fps) (461 kbps)
+2026-12-14T17:00:08.895 +5.05s  [tv 5.05s] mpv info cplayer: Video --vid=4 (h264 848x480 60.000fps) (836 kbps)
+2026-12-14T17:00:08.895 +5.05s  [tv 5.05s] mpv info cplayer: (+) Video --vid=5 (h264 1920x1080 60.000fps) (6222 kbps)
+2026-12-14T17:00:08.895 +5.05s  [tv 5.05s] mpv info cplayer: Audio --aid=1 (aac 2ch 44100Hz) (2149 kbps)
+2026-12-14T17:00:08.895 +5.05s  [tv 5.05s] mpv info cplayer: Audio --aid=2 (aac 2ch 44100Hz) (246 kbps)
+2026-12-14T17:00:08.895 +5.05s  [tv 5.05s] mpv info cplayer: Audio --aid=3 (aac 2ch 44100Hz) (461 kbps)
+2026-12-14T17:00:08.895 +5.05s  [tv 5.05s] mpv info cplayer: Audio --aid=4 (aac 2ch 44100Hz) (836 kbps)
+2026-12-14T17:00:08.895 +5.05s  [tv 5.05s] mpv info cplayer: (+) Audio --aid=5 (aac 2ch 44100Hz) (6222 kbps)
+2026-12-14T17:00:09.074 +5.23s  [tv 5.23s] video 1920x1080 null 
+2026-12-14T17:00:09.336 +5.49s  [tv 5.49s] buffering=false
+2026-12-14T17:00:09.465 +5.62s  [tv 5.62s] mpv info cplayer: AO: [opensles] 44100Hz stereo 2ch float
+2026-12-14T17:00:09.469 +5.62s  [tv 5.62s] mpv info vd: Using hardware decoding (mediacodec).
+2026-12-14T17:00:09.470 +5.62s  [tv 5.62s] mpv info cplayer: VO: [mediacodec_embed] 1920x1080 mediacodec
+2026-12-14T17:00:09.616 +5.77s  [tv 5.77s] audio floatp 44100Hz 2ch
+2026-12-14T17:00:09.616 +5.77s  [tv 5.77s] video 1920x1080 mediacodec 
+2026-12-14T17:00:10.841 +6.99s  [tv 6.99s] mpv warn cplayer: 
+2026-12-14T17:00:10.841 +6.99s  [tv 6.99s] mpv warn cplayer: Audio/Video desynchronisation detected! Possible reasons include too slow
+2026-12-14T17:00:10.841 +6.99s  [tv 7.00s] mpv warn cplayer: hardware, temporary CPU spikes, broken drivers, and broken files. Audio
+2026-12-14T17:00:10.841 +6.99s  [tv 7.00s] mpv warn cplayer: position will not match to the video (see A-V status field).
+2026-12-14T17:00:10.841 +6.99s  [tv 7.00s] mpv warn cplayer: Consider trying `--profile=fast` and/or `--hwdec=auto-safe` as they may help.
+2026-12-14T17:00:10.841 +6.99s  [tv 7.00s] mpv warn cplayer: 
+2026-12-14T17:00:36.819 +32.97s  [tv] open channel #2 "Nordic Two"
+2026-12-14T17:00:36.838 +32.99s  [tv 32.99s] mpv warn ffmpeg/demuxer: mpegts: PES packet size mismatch
+2026-12-14T17:00:36.839 +32.99s  [tv 32.99s] mpv warn ffmpeg/demuxer: mpegts: Packet corrupt (stream = 0, dts = 4002166).
+2026-12-14T17:00:36.839 +32.99s  [tv 32.99s] mpv warn ffmpeg/demuxer: hls: Packet corrupt (stream = 8, dts = 4002166).
+2026-12-14T17:00:37.011 +33.16s  [tv 33.16s] mpv info cplayer: 
+2026-12-14T17:00:37.071 +33.23s  [tv 33.23s] tracks video=2 audio=2
+2026-12-14T17:00:37.072 +33.23s  [tv 33.23s] playing=false
+2026-12-14T17:00:37.072 +33.23s  [tv 33.23s] video nullxnull null 
+2026-12-14T17:00:37.080 +33.23s  [tv 33.23s] mpv warn playlist: Reading plaintext playlist.
+2026-12-14T17:00:37.081 +33.23s  [tv 33.23s] playing=true
+2026-12-14T17:00:37.081 +33.23s  [tv 33.23s] buffering=true
+2026-12-14T17:00:46.057 +0.00s  [tv 0.00s] create player (android sdk_phone64_x86_64-userdebug 14 UE1A.230829.036.A1 11228894 test-keys, hwdec=true, format=ts)
+2026-12-14T17:00:46.195 +0.14s  [tv 0.14s] mpv error media_kit: error: property not found _setProperty(osc, 1)
+2026-12-14T17:00:46.401 +0.34s  [tv 0.34s] video output ready
+2026-12-14T17:00:46.409 +0.35s  [tv 0.35s] texture size 1920.0x1080.0
+2026-12-14T17:00:46.410 +0.35s  [tv 0.35s] texture id 0
+2026-12-14T17:00:46.414 +0.36s  [tv] open channel #1 "Nordic One"
+2026-12-14T17:00:46.420 +0.36s  [tv 0.36s] mpv error media_kit: error: error running command event:5 Pointer: address=0x7b0d65665ad0
+2026-12-14T17:00:46.422 +0.36s  [tv 0.36s] mpv error media_kit: error: error running command _command(seek, 0.0000, absolute)
+2026-12-14T17:00:46.422 +0.36s  [tv 0.36s] playing=false
+2026-12-14T17:00:46.422 +0.36s  [tv 0.36s] buffering=false
+2026-12-14T17:00:46.422 +0.36s  [tv 0.36s] video nullxnull null 
+2026-12-14T17:00:46.422 +0.36s  [tv 0.36s] tracks video=2 audio=2
+2026-12-14T17:00:46.686 +0.63s  [tv 0.63s] mpv warn playlist: Reading plaintext playlist.
+2026-12-14T17:00:46.689 +0.63s  [tv 0.63s] playing=true
+2026-12-14T17:00:46.690 +0.63s  [tv 0.63s] buffering=true
+2026-12-14T17:00:51.799 +5.74s  [tv 5.74s] tracks video=7 audio=7
+2026-12-14T17:00:51.799 +5.74s  [tv 5.74s] mpv info cplayer: Video --vid=1 (h264 1280x720 60.000fps) (2149 kbps)
+2026-12-14T17:00:51.799 +5.74s  [tv 5.74s] mpv info cplayer: Video --vid=2 (h264 320x184 30.000fps) (246 kbps)
+2026-12-14T17:00:51.799 +5.74s  [tv 5.74s] mpv info cplayer: Video --vid=3 (h264 512x288 30.000fps) (461 kbps)
+2026-12-14T17:00:51.799 +5.74s  [tv 5.74s] mpv info cplayer: Video --vid=4 (h264 848x480 60.000fps) (836 kbps)
+2026-12-14T17:00:51.800 +5.74s  [tv 5.74s] mpv info cplayer: (+) Video --vid=5 (h264 1920x1080 60.000fps) (6222 kbps)
+2026-12-14T17:00:51.800 +5.74s  [tv 5.74s] mpv info cplayer: Audio --aid=1 (aac 2ch 44100Hz) (2149 kbps)
+2026-12-14T17:00:51.800 +5.74s  [tv 5.74s] mpv info cplayer: Audio --aid=2 (aac 2ch 44100Hz) (246 kbps)
+2026-12-14T17:00:51.800 +5.74s  [tv 5.74s] mpv info cplayer: Audio --aid=3 (aac 2ch 44100Hz) (461 kbps)
+2026-12-14T17:00:51.800 +5.74s  [tv 5.74s] mpv info cplayer: Audio --aid=4 (aac 2ch 44100Hz) (836 kbps)
+2026-12-14T17:00:51.800 +5.74s  [tv 5.74s] mpv info cplayer: (+) Audio --aid=5 (aac 2ch 44100Hz) (6222 kbps)
+2026-12-14T17:00:52.047 +5.99s  [tv 5.99s] mpv info vd: Using hardware decoding (mediacodec).
+2026-12-14T17:00:52.122 +6.07s  [tv 6.07s] buffering=false
+2026-12-14T17:00:52.122 +6.07s  [tv 6.07s] audio floatp 44100Hz 2ch
+2026-12-14T17:00:52.122 +6.07s  [tv 6.07s] video 1920x1080 mediacodec 
+2026-12-14T17:00:52.356 +6.30s  [tv 6.30s] mpv info cplayer: AO: [opensles] 44100Hz stereo 2ch float
+2026-12-14T17:00:52.356 +6.30s  [tv 6.30s] mpv info cplayer: VO: [mediacodec_embed] 1920x1080 mediacodec
+2026-12-14T17:00:53.885 +7.83s  [tv 7.83s] mpv warn cplayer: 
+2026-12-14T17:00:53.885 +7.83s  [tv 7.83s] mpv warn cplayer: Audio/Video desynchronisation detected! Possible reasons include too slow
+2026-12-14T17:00:53.885 +7.83s  [tv 7.83s] mpv warn cplayer: hardware, temporary CPU spikes, broken drivers, and broken files. Audio
+2026-12-14T17:00:53.885 +7.83s  [tv 7.83s] mpv warn cplayer: position will not match to the video (see A-V status field).
+2026-12-14T17:00:53.885 +7.83s  [tv 7.83s] mpv warn cplayer: Consider trying `--profile=fast` and/or `--hwdec=auto-safe` as they may help.
+2026-12-14T17:00:53.885 +7.83s  [tv 7.83s] mpv warn cplayer: 
+2026-12-14T17:01:31.069 +45.01s  [tv] open channel #5 "Fjord TV"
+2026-12-14T17:01:31.238 +45.18s  [tv 45.18s] mpv info cplayer: 
+2026-12-14T17:01:31.246 +45.19s  [tv 45.19s] tracks video=2 audio=2
+2026-12-14T17:01:31.246 +45.19s  [tv 45.19s] playing=false
+2026-12-14T17:01:31.247 +45.19s  [tv 45.19s] video nullxnull null 
+2026-12-14T17:01:31.268 +45.21s  [tv 45.21s] mpv warn playlist: Reading plaintext playlist.
+2026-12-14T17:01:31.268 +45.21s  [tv 45.21s] playing=true
+2026-12-14T17:01:31.271 +45.21s  [tv 45.21s] buffering=true
+2026-12-14T17:01:34.737 +48.68s  [tv 48.68s] tracks video=7 audio=7
+2026-12-14T17:01:34.737 +48.68s  [tv 48.68s] mpv info cplayer: Video --vid=1 (h264 1280x720 60.000fps) (2149 kbps)
+2026-12-14T17:01:34.737 +48.68s  [tv 48.68s] mpv info cplayer: Video --vid=2 (h264 320x184 30.000fps) (246 kbps)
+2026-12-14T17:01:34.737 +48.68s  [tv 48.68s] mpv info cplayer: Video --vid=3 (h264 512x288 30.000fps) (461 kbps)
+2026-12-14T17:01:34.737 +48.68s  [tv 48.68s] mpv info cplayer: Video --vid=4 (h264 848x480 60.000fps) (836 kbps)
+2026-12-14T17:01:34.737 +48.68s  [tv 48.68s] mpv info cplayer: (+) Video --vid=5 (h264 1920x1080 60.000fps) (6222 kbps)
+2026-12-14T17:01:34.737 +48.68s  [tv 48.68s] mpv info cplayer: Audio --aid=1 (aac 2ch 44100Hz) (2149 kbps)
+2026-12-14T17:01:34.737 +48.68s  [tv 48.68s] mpv info cplayer: Audio --aid=2 (aac 2ch 44100Hz) (246 kbps)
+2026-12-14T17:01:34.737 +48.68s  [tv 48.68s] mpv info cplayer: Audio --aid=3 (aac 2ch 44100Hz) (461 kbps)
+2026-12-14T17:01:34.737 +48.68s  [tv 48.68s] mpv info cplayer: Audio --aid=4 (aac 2ch 44100Hz) (836 kbps)
+2026-12-14T17:01:34.737 +48.68s  [tv 48.68s] mpv info cplayer: (+) Audio --aid=5 (aac 2ch 44100Hz) (6222 kbps)
+2026-12-14T17:01:34.941 +48.88s  [tv 48.88s] mpv info vd: Using hardware decoding (mediacodec).
+2026-12-14T17:01:34.942 +48.88s  [tv 48.88s] audio floatp 44100Hz 2ch
+2026-12-14T17:01:34.942 +48.88s  [tv 48.88s] video 1920x1080 mediacodec 
+2026-12-14T17:01:35.128 +49.07s  [tv 49.07s] mpv info cplayer: AO: [opensles] 44100Hz stereo 2ch float
+2026-12-14T17:01:35.129 +49.07s  [tv 49.07s] mpv info cplayer: VO: [mediacodec_embed] 1920x1080 mediacodec
+2026-12-14T17:01:35.133 +49.08s  [tv 49.08s] buffering=false
+2026-12-14T17:01:36.727 +50.67s  [tv 50.67s] mpv warn cplayer: 
+2026-12-14T17:01:36.727 +50.67s  [tv 50.67s] mpv warn cplayer: Audio/Video desynchronisation detected! Possible reasons include too slow
+2026-12-14T17:01:36.727 +50.67s  [tv 50.67s] mpv warn cplayer: hardware, temporary CPU spikes, broken drivers, and broken files. Audio
+2026-12-14T17:01:36.727 +50.67s  [tv 50.67s] mpv warn cplayer: position will not match to the video (see A-V status field).
+2026-12-14T17:01:36.727 +50.67s  [tv 50.67s] mpv warn cplayer: Consider trying `--profile=fast` and/or `--hwdec=auto-safe` as they may help.
+2026-12-14T17:01:36.727 +50.67s  [tv 50.67s] mpv warn cplayer: 
+2026-12-14T17:01:46.604 +0.00s  [tv 0.00s] create player (android sdk_phone64_x86_64-userdebug 14 UE1A.230829.036.A1 11228894 test-keys, hwdec=true, format=ts)
+2026-12-14T17:01:47.104 +0.50s  [tv 0.50s] mpv error media_kit: error: property not found _setProperty(osc, 1)
+2026-12-14T17:01:47.294 +0.69s  [tv 0.69s] video output ready
+2026-12-14T17:01:47.407 +0.80s  [tv 0.80s] texture size 1920.0x1080.0
+2026-12-14T17:01:47.407 +0.80s  [tv 0.80s] texture id 0
+2026-12-14T17:01:47.474 +0.87s  [tv] open channel #1 "Nordic One"
+2026-12-14T17:01:47.499 +0.90s  [tv 0.90s] mpv error media_kit: error: error running command event:5 Pointer: address=0x7b0d65663300
+2026-12-14T17:01:47.499 +0.90s  [tv 0.90s] mpv error media_kit: error: error running command _command(seek, 0.0000, absolute)
+2026-12-14T17:01:47.499 +0.90s  [tv 0.90s] playing=false
+2026-12-14T17:01:47.499 +0.90s  [tv 0.90s] buffering=false
+2026-12-14T17:01:47.499 +0.90s  [tv 0.90s] video nullxnull null 
+2026-12-14T17:01:47.499 +0.90s  [tv 0.90s] tracks video=2 audio=2
+2026-12-14T17:01:47.686 +1.08s  [tv 1.08s] mpv warn playlist: Reading plaintext playlist.
+2026-12-14T17:01:47.687 +1.08s  [tv 1.08s] playing=true
+2026-12-14T17:01:47.687 +1.08s  [tv 1.08s] buffering=true
+2026-12-14T17:01:52.088 +5.48s  [tv 5.48s] tracks video=7 audio=7
+2026-12-14T17:01:52.088 +5.48s  [tv 5.48s] mpv info cplayer: Video --vid=1 (h264 1280x720 60.000fps) (2149 kbps)
+2026-12-14T17:01:52.088 +5.48s  [tv 5.48s] mpv info cplayer: Video --vid=2 (h264 320x184 30.000fps) (246 kbps)
+2026-12-14T17:01:52.088 +5.48s  [tv 5.48s] mpv info cplayer: Video --vid=3 (h264 512x288 30.000fps) (461 kbps)
+2026-12-14T17:01:52.088 +5.48s  [tv 5.48s] mpv info cplayer: Video --vid=4 (h264 848x480 60.000fps) (836 kbps)
+2026-12-14T17:01:52.088 +5.48s  [tv 5.48s] mpv info cplayer: (+) Video --vid=5 (h264 1920x1080 60.000fps) (6222 kbps)
+2026-12-14T17:01:52.088 +5.48s  [tv 5.48s] mpv info cplayer: Audio --aid=1 (aac 2ch 44100Hz) (2149 kbps)
+2026-12-14T17:01:52.088 +5.48s  [tv 5.48s] mpv info cplayer: Audio --aid=2 (aac 2ch 44100Hz) (246 kbps)
+2026-12-14T17:01:52.088 +5.48s  [tv 5.48s] mpv info cplayer: Audio --aid=3 (aac 2ch 44100Hz) (461 kbps)
+2026-12-14T17:01:52.088 +5.48s  [tv 5.48s] mpv info cplayer: Audio --aid=4 (aac 2ch 44100Hz) (836 kbps)
+2026-12-14T17:01:52.088 +5.48s  [tv 5.48s] mpv info cplayer: (+) Audio --aid=5 (aac 2ch 44100Hz) (6222 kbps)
+2026-12-14T17:01:52.453 +5.85s  [tv 5.85s] buffering=false
+2026-12-14T17:01:52.453 +5.85s  [tv 5.85s] audio floatp 44100Hz 2ch
+2026-12-14T17:01:52.453 +5.85s  [tv 5.85s] video 1920x1080 null 
+2026-12-14T17:01:52.635 +6.03s  [tv 6.03s] mpv info cplayer: AO: [opensles] 44100Hz stereo 2ch float
+2026-12-14T17:01:52.635 +6.03s  [tv 6.03s] mpv info vd: Using hardware decoding (mediacodec).
+2026-12-14T17:01:52.744 +6.11s  [tv 6.11s] mpv info cplayer: VO: [mediacodec_embed] 1920x1080 mediacodec
+2026-12-14T17:01:52.759 +6.15s  [tv 6.16s] video 1920x1080 mediacodec 
+2026-12-14T17:01:55.071 +8.47s  [tv 8.47s] mpv warn cplayer: 
+2026-12-14T17:01:55.071 +8.47s  [tv 8.47s] mpv warn cplayer: Audio/Video desynchronisation detected! Possible reasons include too slow
+2026-12-14T17:01:55.071 +8.47s  [tv 8.47s] mpv warn cplayer: hardware, temporary CPU spikes, broken drivers, and broken files. Audio
+2026-12-14T17:01:55.071 +8.47s  [tv 8.47s] mpv warn cplayer: position will not match to the video (see A-V status field).
+2026-12-14T17:01:55.071 +8.47s  [tv 8.47s] mpv warn cplayer: Consider trying `--profile=fast` and/or `--hwdec=auto-safe` as they may help.
+2026-12-14T17:01:55.071 +8.47s  [tv 8.47s] mpv warn cplayer: 
+2026-12-14T17:02:34.971 +0.00s  [tv 0.00s] create player (android sdk_phone64_x86_64-userdebug 14 UE1A.230829.036.A1 11228894 test-keys, hwdec=true, format=ts)
+2026-12-14T17:02:35.695 +0.72s  [tv 0.72s] mpv error media_kit: error: property not found _setProperty(osc, 1)
+2026-12-14T17:02:35.910 +0.94s  [tv 0.94s] video output ready
+2026-12-14T17:02:36.009 +1.04s  [tv 1.04s] texture size 1920.0x1080.0
+2026-12-14T17:02:36.009 +1.04s  [tv 1.04s] texture id 0
+2026-12-14T17:02:36.018 +1.05s  [tv] open channel #1 "Nordic One"
+2026-12-14T17:02:36.019 +1.05s  [tv 1.05s] mpv error media_kit: error: error running command event:5 Pointer: address=0x7b0d6565c4c0
+2026-12-14T17:02:36.020 +1.05s  [tv 1.05s] mpv error media_kit: error: error running command _command(seek, 0.0000, absolute)
+2026-12-14T17:02:36.022 +1.05s  [tv 1.05s] playing=false
+2026-12-14T17:02:36.022 +1.05s  [tv 1.05s] buffering=false
+2026-12-14T17:02:36.022 +1.05s  [tv 1.05s] video nullxnull null 
+2026-12-14T17:02:36.022 +1.05s  [tv 1.05s] tracks video=2 audio=2
+2026-12-14T17:02:36.181 +1.21s  [tv 1.21s] mpv warn playlist: Reading plaintext playlist.
+2026-12-14T17:02:36.182 +1.21s  [tv 1.21s] playing=true
+2026-12-14T17:02:36.182 +1.21s  [tv 1.21s] buffering=true
+2026-12-14T17:02:40.652 +5.68s  [tv 5.68s] tracks video=7 audio=7
+2026-12-14T17:02:40.653 +5.68s  [tv 5.68s] mpv info cplayer: Video --vid=1 (h264 1280x720 60.000fps) (2149 kbps)
+2026-12-14T17:02:40.653 +5.68s  [tv 5.68s] mpv info cplayer: Video --vid=2 (h264 320x184 30.000fps) (246 kbps)
+2026-12-14T17:02:40.653 +5.68s  [tv 5.68s] mpv info cplayer: Video --vid=3 (h264 512x288 30.000fps) (461 kbps)
+2026-12-14T17:02:40.653 +5.68s  [tv 5.68s] mpv info cplayer: Video --vid=4 (h264 848x480 60.000fps) (836 kbps)
+2026-12-14T17:02:40.653 +5.68s  [tv 5.68s] mpv info cplayer: (+) Video --vid=5 (h264 1920x1080 60.000fps) (6222 kbps)
+2026-12-14T17:02:40.653 +5.68s  [tv 5.68s] mpv info cplayer: Audio --aid=1 (aac 2ch 44100Hz) (2149 kbps)
+2026-12-14T17:02:40.653 +5.68s  [tv 5.68s] mpv info cplayer: Audio --aid=2 (aac 2ch 44100Hz) (246 kbps)
+2026-12-14T17:02:40.653 +5.68s  [tv 5.68s] mpv info cplayer: Audio --aid=3 (aac 2ch 44100Hz) (461 kbps)
+2026-12-14T17:02:40.653 +5.68s  [tv 5.68s] mpv info cplayer: Audio --aid=4 (aac 2ch 44100Hz) (836 kbps)
+2026-12-14T17:02:40.653 +5.68s  [tv 5.68s] mpv info cplayer: (+) Audio --aid=5 (aac 2ch 44100Hz) (6222 kbps)
+2026-12-14T17:02:41.018 +6.05s  [tv 6.05s] mpv info vd: Using hardware decoding (mediacodec).
+2026-12-14T17:02:41.019 +6.05s  [tv 6.05s] mpv info cplayer: VO: [mediacodec_embed] 1920x1080 mediacodec
+2026-12-14T17:02:41.029 +6.06s  [tv 6.06s] audio floatp 44100Hz 2ch
+2026-12-14T17:02:41.029 +6.06s  [tv 6.06s] video 1920x1080 mediacodec 
+2026-12-14T17:02:41.117 +6.15s  [tv 6.15s] mpv info cplayer: AO: [opensles] 44100Hz stereo 2ch float
+2026-12-14T17:02:41.119 +6.15s  [tv 6.15s] buffering=false
+2026-12-14T17:02:42.896 +7.92s  [tv 7.92s] mpv warn cplayer: 
+2026-12-14T17:02:42.896 +7.92s  [tv 7.92s] mpv warn cplayer: Audio/Video desynchronisation detected! Possible reasons include too slow
+2026-12-14T17:02:42.896 +7.92s  [tv 7.93s] mpv warn cplayer: hardware, temporary CPU spikes, broken drivers, and broken files. Audio
+2026-12-14T17:02:42.897 +7.92s  [tv 7.93s] mpv warn cplayer: position will not match to the video (see A-V status field).
+2026-12-14T17:02:42.897 +7.92s  [tv 7.93s] mpv warn cplayer: Consider trying `--profile=fast` and/or `--hwdec=auto-safe` as they may help.
+2026-12-14T17:02:42.897 +7.92s  [tv 7.93s] mpv warn cplayer: 
+2026-12-14T17:03:22.977 +0.00s  [tv 0.00s] create player (android sdk_phone64_x86_64-userdebug 14 UE1A.230829.036.A1 11228894 test-keys, hwdec=true, format=ts)
+2026-12-14T17:03:23.000 +0.02s  [tv 0.02s] mpv error media_kit: error: property not found _setProperty(osc, 1)
+2026-12-14T17:03:23.120 +0.14s  [tv 0.14s] video output ready
+2026-12-14T17:03:23.353 +0.38s  [tv 0.38s] texture size 1920.0x1080.0
+2026-12-14T17:03:23.353 +0.38s  [tv 0.38s] texture id 0
+2026-12-14T17:03:23.355 +0.38s  [tv] open channel #1 "Nordic One"
+2026-12-14T17:03:23.356 +0.38s  [tv 0.38s] mpv error media_kit: error: error running command event:5 Pointer: address=0x7b0d6565d100
+2026-12-14T17:03:23.356 +0.38s  [tv 0.38s] mpv error media_kit: error: error running command _command(seek, 0.0000, absolute)
+2026-12-14T17:03:23.987 +1.01s  [tv 1.01s] playing=false
+2026-12-14T17:03:23.987 +1.01s  [tv 1.01s] buffering=false
+2026-12-14T17:03:23.987 +1.01s  [tv 1.01s] video nullxnull null 
+2026-12-14T17:03:23.987 +1.01s  [tv 1.01s] tracks video=2 audio=2
+2026-12-14T17:03:24.023 +1.05s  [tv 1.05s] playing=true
+2026-12-14T17:03:24.023 +1.05s  [tv 1.05s] buffering=true
+2026-12-14T17:03:24.033 +1.05s  [tv 1.05s] mpv warn playlist: Reading plaintext playlist.
+2026-12-14T17:03:29.322 +6.34s  [tv 6.34s] tracks video=7 audio=7
+2026-12-14T17:03:29.322 +6.34s  [tv 6.34s] mpv info cplayer: Video --vid=1 (h264 1280x720 60.000fps) (2149 kbps)
+2026-12-14T17:03:29.322 +6.34s  [tv 6.34s] mpv info cplayer: Video --vid=2 (h264 320x184 30.000fps) (246 kbps)
+2026-12-14T17:03:29.323 +6.34s  [tv 6.34s] mpv info cplayer: Video --vid=3 (h264 512x288 30.000fps) (461 kbps)
+2026-12-14T17:03:29.323 +6.34s  [tv 6.34s] mpv info cplayer: Video --vid=4 (h264 848x480 60.000fps) (836 kbps)
+2026-12-14T17:03:29.323 +6.34s  [tv 6.34s] mpv info cplayer: (+) Video --vid=5 (h264 1920x1080 60.000fps) (6222 kbps)
+2026-12-14T17:03:29.323 +6.34s  [tv 6.34s] mpv info cplayer: Audio --aid=1 (aac 2ch 44100Hz) (2149 kbps)
+2026-12-14T17:03:29.323 +6.34s  [tv 6.34s] mpv info cplayer: Audio --aid=2 (aac 2ch 44100Hz) (246 kbps)
+2026-12-14T17:03:29.323 +6.34s  [tv 6.34s] mpv info cplayer: Audio --aid=3 (aac 2ch 44100Hz) (461 kbps)
+2026-12-14T17:03:29.323 +6.34s  [tv 6.34s] mpv info cplayer: Audio --aid=4 (aac 2ch 44100Hz) (836 kbps)
+2026-12-14T17:03:29.323 +6.34s  [tv 6.34s] mpv info cplayer: (+) Audio --aid=5 (aac 2ch 44100Hz) (6222 kbps)
+2026-12-14T17:03:29.549 +6.57s  [tv 6.57s] buffering=false
+2026-12-14T17:03:29.549 +6.57s  [tv 6.57s] video 1920x1080 null 
+2026-12-14T17:03:29.790 +6.81s  [tv 6.81s] mpv info vd: Using hardware decoding (mediacodec).
+2026-12-14T17:03:30.054 +7.08s  [tv 7.08s] mpv info cplayer: AO: [opensles] 44100Hz stereo 2ch float
+2026-12-14T17:03:30.056 +7.08s  [tv 7.08s] mpv info cplayer: VO: [mediacodec_embed] 1920x1080 mediacodec
+2026-12-14T17:03:30.067 +7.09s  [tv 7.09s] audio floatp 44100Hz 2ch
+2026-12-14T17:03:30.067 +7.09s  [tv 7.09s] video 1920x1080 mediacodec 
+2026-12-14T17:03:31.734 +8.76s  [tv 8.76s] mpv warn cplayer: 
+2026-12-14T17:03:31.735 +8.76s  [tv 8.76s] mpv warn cplayer: Audio/Video desynchronisation detected! Possible reasons include too slow
+2026-12-14T17:03:31.735 +8.76s  [tv 8.76s] mpv warn cplayer: hardware, temporary CPU spikes, broken drivers, and broken files. Audio
+2026-12-14T17:03:31.735 +8.76s  [tv 8.76s] mpv warn cplayer: position will not match to the video (see A-V status field).
+2026-12-14T17:03:31.735 +8.76s  [tv 8.76s] mpv warn cplayer: Consider trying `--profile=fast` and/or `--hwdec=auto-safe` as they may help.
+2026-12-14T17:03:31.735 +8.76s  [tv 8.76s] mpv warn cplayer: 
+2026-12-14T17:03:37.839 +14.86s  [app] in background: pausing work
+2026-12-14T17:03:37.840 +14.86s  [tv] app in background: stopping the player
+2026-12-14T17:03:37.893 +14.92s  [tv 14.92s] mpv info cplayer: 
+2026-12-14T17:03:37.901 +14.92s  [tv 14.92s] playing=false
+2026-12-14T17:03:37.902 +14.92s  [tv 14.92s] video nullxnull null 
+2026-12-14T17:03:37.902 +14.92s  [tv 14.92s] tracks video=2 audio=2
+2026-12-14T17:03:43.003 +20.03s  [app] back in front
+2026-12-14T17:03:43.010 +20.03s  [tv] open channel #1 "Nordic One"
+2026-12-14T17:03:43.012 +20.04s  [tv 20.04s] video nullxnull null 
+2026-12-14T17:03:43.057 +20.08s  [tv 20.08s] mpv warn playlist: Reading plaintext playlist.
+2026-12-14T17:03:43.081 +20.10s  [tv 20.10s] playing=true
+2026-12-14T17:03:43.081 +20.10s  [tv 20.10s] buffering=true
+2026-12-14T17:03:47.251 +24.27s  [tv 24.27s] tracks video=7 audio=7
+2026-12-14T17:03:47.251 +24.27s  [tv 24.27s] mpv info cplayer: Video --vid=1 (h264 1280x720 60.000fps) (2149 kbps)
+2026-12-14T17:03:47.251 +24.27s  [tv 24.27s] mpv info cplayer: Video --vid=2 (h264 320x184 30.000fps) (246 kbps)
+2026-12-14T17:03:47.251 +24.27s  [tv 24.27s] mpv info cplayer: Video --vid=3 (h264 512x288 30.000fps) (461 kbps)
+2026-12-14T17:03:47.251 +24.27s  [tv 24.27s] mpv info cplayer: Video --vid=4 (h264 848x480 60.000fps) (836 kbps)
+2026-12-14T17:03:47.251 +24.27s  [tv 24.27s] mpv info cplayer: (+) Video --vid=5 (h264 1920x1080 60.000fps) (6222 kbps)
+2026-12-14T17:03:47.251 +24.27s  [tv 24.27s] mpv info cplayer: Audio --aid=1 (aac 2ch 44100Hz) (2149 kbps)
+2026-12-14T17:03:47.251 +24.27s  [tv 24.27s] mpv info cplayer: Audio --aid=2 (aac 2ch 44100Hz) (246 kbps)
+2026-12-14T17:03:47.251 +24.27s  [tv 24.27s] mpv info cplayer: Audio --aid=3 (aac 2ch 44100Hz) (461 kbps)
+2026-12-14T17:03:47.251 +24.27s  [tv 24.27s] mpv info cplayer: Audio --aid=4 (aac 2ch 44100Hz) (836 kbps)
+2026-12-14T17:03:47.251 +24.27s  [tv 24.27s] mpv info cplayer: (+) Audio --aid=5 (aac 2ch 44100Hz) (6222 kbps)
+2026-12-14T17:03:47.647 +24.67s  [tv 24.67s] mpv info vd: Using hardware decoding (mediacodec).
+2026-12-14T17:03:47.791 +24.81s  [tv 24.81s] audio floatp 44100Hz 2ch
+2026-12-14T17:03:47.792 +24.81s  [tv 24.81s] video 1920x1080 mediacodec 
+2026-12-14T17:03:47.820 +24.84s  [tv 24.84s] mpv info cplayer: AO: [opensles] 44100Hz stereo 2ch float
+2026-12-14T17:03:47.821 +24.84s  [tv 24.84s] mpv info cplayer: VO: [mediacodec_embed] 1920x1080 mediacodec
+2026-12-14T17:03:47.824 +24.85s  [tv 24.85s] buffering=false
+2026-12-14T17:03:49.039 +26.06s  [tv 26.06s] mpv warn cplayer: 
+2026-12-14T17:03:49.039 +26.06s  [tv 26.06s] mpv warn cplayer: Audio/Video desynchronisation detected! Possible reasons include too slow
+2026-12-14T17:03:49.039 +26.06s  [tv 26.06s] mpv warn cplayer: hardware, temporary CPU spikes, broken drivers, and broken files. Audio
+2026-12-14T17:03:49.039 +26.06s  [tv 26.06s] mpv warn cplayer: position will not match to the video (see A-V status field).
+2026-12-14T17:03:49.039 +26.06s  [tv 26.06s] mpv warn cplayer: Consider trying `--profile=fast` and/or `--hwdec=auto-safe` as they may help.
+2026-12-14T17:03:49.039 +26.06s  [tv 26.06s] mpv warn cplayer: 
+2026-12-14T17:04:05.358 +0.00s  [tv 0.00s] create player (android sdk_phone64_x86_64-userdebug 14 UE1A.230829.036.A1 11228894 test-keys, hwdec=true, format=ts)
+2026-12-14T17:04:05.386 +0.03s  [tv 0.03s] mpv error media_kit: error: property not found _setProperty(osc, 1)
+2026-12-14T17:04:05.497 +0.14s  [tv 0.14s] video output ready
+2026-12-14T17:04:05.639 +0.28s  [tv 0.28s] texture size 1920.0x1080.0
+2026-12-14T17:04:05.639 +0.28s  [tv 0.28s] texture id 0
+2026-12-14T17:04:05.665 +0.31s  [tv] open channel #1 "Nordic One"
+2026-12-14T17:04:05.667 +0.31s  [tv 0.31s] mpv error media_kit: error: error running command event:5 Pointer: address=0x7b0d6565d170
+2026-12-14T17:04:05.667 +0.31s  [tv 0.31s] mpv error media_kit: error: error running command _command(seek, 0.0000, absolute)
+2026-12-14T17:04:06.162 +0.80s  [tv 0.80s] playing=false
+2026-12-14T17:04:06.162 +0.80s  [tv 0.81s] buffering=false
+2026-12-14T17:04:06.163 +0.80s  [tv 0.81s] video nullxnull null 
+2026-12-14T17:04:06.163 +0.80s  [tv 0.81s] tracks video=2 audio=2
+2026-12-14T17:04:06.352 +0.99s  [tv 0.99s] mpv warn playlist: Reading plaintext playlist.
+2026-12-14T17:04:06.352 +0.99s  [tv 0.99s] playing=true
+2026-12-14T17:04:06.357 +1.00s  [tv 1.00s] buffering=true
+2026-12-14T17:04:10.788 +5.43s  [tv 5.43s] tracks video=7 audio=7
+2026-12-14T17:04:10.794 +5.43s  [tv 5.44s] mpv info cplayer: Video --vid=1 (h264 1280x720 60.000fps) (2149 kbps)
+2026-12-14T17:04:10.794 +5.44s  [tv 5.44s] mpv info cplayer: Video --vid=2 (h264 320x184 30.000fps) (246 kbps)
+2026-12-14T17:04:10.794 +5.44s  [tv 5.44s] mpv info cplayer: Video --vid=3 (h264 512x288 30.000fps) (461 kbps)
+2026-12-14T17:04:10.794 +5.44s  [tv 5.44s] mpv info cplayer: Video --vid=4 (h264 848x480 60.000fps) (836 kbps)
+2026-12-14T17:04:10.794 +5.44s  [tv 5.44s] mpv info cplayer: (+) Video --vid=5 (h264 1920x1080 60.000fps) (6222 kbps)
+2026-12-14T17:04:10.794 +5.44s  [tv 5.44s] mpv info cplayer: Audio --aid=1 (aac 2ch 44100Hz) (2149 kbps)
+2026-12-14T17:04:10.794 +5.44s  [tv 5.44s] mpv info cplayer: Audio --aid=2 (aac 2ch 44100Hz) (246 kbps)
+2026-12-14T17:04:10.794 +5.44s  [tv 5.44s] mpv info cplayer: Audio --aid=3 (aac 2ch 44100Hz) (461 kbps)
+2026-12-14T17:04:10.794 +5.44s  [tv 5.44s] mpv info cplayer: Audio --aid=4 (aac 2ch 44100Hz) (836 kbps)
+2026-12-14T17:04:10.794 +5.44s  [tv 5.44s] mpv info cplayer: (+) Audio --aid=5 (aac 2ch 44100Hz) (6222 kbps)
+2026-12-14T17:04:11.146 +5.79s  [tv 5.79s] audio floatp 44100Hz 2ch
+2026-12-14T17:04:11.146 +5.79s  [tv 5.79s] video 1920x1080 mediacodec 
+2026-12-14T17:04:11.146 +5.79s  [tv 5.79s] mpv info vd: Using hardware decoding (mediacodec).
+2026-12-14T17:04:11.387 +6.03s  [tv 6.03s] mpv info cplayer: AO: [opensles] 44100Hz stereo 2ch float
+2026-12-14T17:04:11.388 +6.03s  [tv 6.03s] mpv info cplayer: VO: [mediacodec_embed] 1920x1080 mediacodec
+2026-12-14T17:04:11.401 +6.04s  [tv 6.04s] buffering=false
+2026-12-14T17:04:12.126 +6.77s  [tv 6.77s] mpv warn cplayer: 
+2026-12-14T17:04:12.126 +6.77s  [tv 6.77s] mpv warn cplayer: Audio/Video desynchronisation detected! Possible reasons include too slow
+2026-12-14T17:04:12.126 +6.77s  [tv 6.77s] mpv warn cplayer: hardware, temporary CPU spikes, broken drivers, and broken files. Audio
+2026-12-14T17:04:12.126 +6.77s  [tv 6.77s] mpv warn cplayer: position will not match to the video (see A-V status field).
+2026-12-14T17:04:12.126 +6.77s  [tv 6.77s] mpv warn cplayer: Consider trying `--profile=fast` and/or `--hwdec=auto-safe` as they may help.
+2026-12-14T17:04:12.126 +6.77s  [tv 6.77s] mpv warn cplayer: 
+2026-12-14T17:04:19.343 +13.98s  [tv] open channel #2 "Nordic Two"
+2026-12-14T17:04:19.502 +14.14s  [tv 14.14s] mpv info cplayer: 
+2026-12-14T17:04:19.521 +14.16s  [tv 14.16s] playing=false
+2026-12-14T17:04:19.521 +14.16s  [tv 14.16s] video nullxnull null 
+2026-12-14T17:04:19.521 +14.16s  [tv 14.16s] tracks video=2 audio=2
+2026-12-14T17:04:19.532 +14.17s  [tv 14.17s] mpv warn playlist: Reading plaintext playlist.
+2026-12-14T17:04:19.532 +14.17s  [tv 14.17s] playing=true
+2026-12-14T17:04:19.532 +14.17s  [tv 14.17s] buffering=true
+2026-12-14T17:04:20.473 +15.12s  [tv] open channel #3 "Kanal Øst"
+2026-12-14T17:04:20.477 +15.12s  [tv 15.12s] playing=false
+2026-12-14T17:04:20.477 +15.12s  [tv 15.12s] buffering=false
+2026-12-14T17:04:20.477 +15.12s  [tv 15.12s] video nullxnull null 
+2026-12-14T17:04:20.489 +15.13s  [tv 15.13s] mpv error ffmpeg: tls: mbedtls_ssl_handshake returned -0x7280
+2026-12-14T17:04:20.489 +15.13s  [tv 15.13s] mpv error lavf: avformat_open_input() failed
+2026-12-14T17:04:20.489 +15.13s  [tv 15.13s] mpv info cplayer: 
+2026-12-14T17:04:20.550 +15.19s  [tv 15.19s] mpv warn playlist: Reading plaintext playlist.
+2026-12-14T17:04:20.550 +15.19s  [tv 15.19s] playing=true
+2026-12-14T17:04:20.550 +15.19s  [tv 15.19s] buffering=true
+2026-12-14T17:04:22.041 +16.68s  [app] in background: pausing work
+2026-12-14T17:04:22.041 +16.68s  [tv] app in background: stopping the player
+2026-12-14T17:04:22.103 +16.74s  [tv 16.75s] playing=false
+2026-12-14T17:04:22.103 +16.74s  [tv 16.75s] buffering=false
+2026-12-14T17:04:22.103 +16.74s  [tv 16.75s] video nullxnull null 
+2026-12-14T17:04:22.188 +16.83s  [tv 16.83s] mpv error ffmpeg: tls: mbedtls_ssl_handshake returned -0x7280
+2026-12-14T17:04:22.188 +16.83s  [tv 16.83s] mpv warn ffmpeg/demuxer: hls: parse_playlist error I/O error [<url>
+2026-12-14T17:04:22.194 +16.84s  [tv 16.84s] mpv warn ffmpeg/demuxer: hls: parse_playlist error I/O error [<url>
+2026-12-14T17:04:22.203 +16.84s  [tv 16.84s] mpv warn ffmpeg/demuxer: hls: parse_playlist error I/O error [<url>
+2026-12-14T17:04:22.218 +16.86s  [tv 16.86s] mpv warn ffmpeg/demuxer: hls: parse_playlist error I/O error [<url>
+2026-12-14T17:04:22.226 +16.87s  [tv 16.87s] mpv warn ffmpeg/demuxer: hls: parse_playlist error I/O error [<url>
+2026-12-14T17:04:22.227 +16.87s  [tv 16.87s] mpv warn ffmpeg/demuxer: hls: Empty segment [<url>
+2026-12-14T17:04:22.227 +16.87s  [tv 16.87s] mpv warn ffmpeg/demuxer: hls: Empty segment [<url>
+2026-12-14T17:04:22.227 +16.87s  [tv 16.87s] mpv warn ffmpeg/demuxer: hls: Empty segment [<url>
+2026-12-14T17:04:22.227 +16.87s  [tv 16.87s] mpv warn ffmpeg/demuxer: hls: Empty segment [<url>
+2026-12-14T17:04:22.227 +16.87s  [tv 16.87s] mpv warn ffmpeg/demuxer: hls: Empty segment [<url>
+2026-12-14T17:04:22.227 +16.87s  [tv 16.87s] mpv info cplayer: 
+2026-12-14T17:04:51.110 +45.75s  [app] back in front
+2026-12-14T17:04:51.121 +45.76s  [tv] open channel #3 "Kanal Øst"
+2026-12-14T17:04:51.174 +45.82s  [tv 45.82s] video nullxnull null 
+2026-12-14T17:04:51.253 +45.90s  [tv 45.90s] mpv warn playlist: Reading plaintext playlist.
+2026-12-14T17:04:51.253 +45.90s  [tv 45.90s] playing=true
+2026-12-14T17:04:51.254 +45.90s  [tv 45.90s] buffering=true
+2026-12-14T17:04:55.475 +50.12s  [tv 50.12s] tracks video=7 audio=7
+2026-12-14T17:04:55.478 +50.12s  [tv 50.12s] mpv info cplayer: Video --vid=1 (h264 1280x720 60.000fps) (2149 kbps)
+2026-12-14T17:04:55.478 +50.12s  [tv 50.12s] mpv info cplayer: Video --vid=2 (h264 320x184 30.000fps) (246 kbps)
+2026-12-14T17:04:55.478 +50.12s  [tv 50.12s] mpv info cplayer: Video --vid=3 (h264 512x288 30.000fps) (461 kbps)
+2026-12-14T17:04:55.478 +50.12s  [tv 50.12s] mpv info cplayer: Video --vid=4 (h264 848x480 60.000fps) (836 kbps)
+2026-12-14T17:04:55.478 +50.12s  [tv 50.12s] mpv info cplayer: (+) Video --vid=5 (h264 1920x1080 60.000fps) (6222 kbps)
+2026-12-14T17:04:55.478 +50.12s  [tv 50.12s] mpv info cplayer: Audio --aid=1 (aac 2ch 44100Hz) (2149 kbps)
+2026-12-14T17:04:55.478 +50.12s  [tv 50.12s] mpv info cplayer: Audio --aid=2 (aac 2ch 44100Hz) (246 kbps)
+2026-12-14T17:04:55.478 +50.12s  [tv 50.12s] mpv info cplayer: Audio --aid=3 (aac 2ch 44100Hz) (461 kbps)
+2026-12-14T17:04:55.478 +50.12s  [tv 50.12s] mpv info cplayer: Audio --aid=4 (aac 2ch 44100Hz) (836 kbps)
+2026-12-14T17:04:55.478 +50.12s  [tv 50.12s] mpv info cplayer: (+) Audio --aid=5 (aac 2ch 44100Hz) (6222 kbps)
+2026-12-14T17:04:55.755 +50.40s  [tv 50.40s] mpv info vd: Using hardware decoding (mediacodec).
+2026-12-14T17:04:55.756 +50.40s  [tv 50.40s] buffering=false
+2026-12-14T17:04:55.756 +50.40s  [tv 50.40s] audio floatp 44100Hz 2ch
+2026-12-14T17:04:55.756 +50.40s  [tv 50.40s] video 1920x1080 mediacodec 
+2026-12-14T17:04:55.841 +50.48s  [tv 50.48s] mpv info cplayer: AO: [opensles] 44100Hz stereo 2ch float
+2026-12-14T17:04:55.848 +50.49s  [tv 50.49s] mpv info cplayer: VO: [mediacodec_embed] 1920x1080 mediacodec
+2026-12-14T17:04:56.625 +51.27s  [tv 51.27s] mpv warn cplayer: 
+2026-12-14T17:04:56.625 +51.27s  [tv 51.27s] mpv warn cplayer: Audio/Video desynchronisation detected! Possible reasons include too slow
+2026-12-14T17:04:56.625 +51.27s  [tv 51.27s] mpv warn cplayer: hardware, temporary CPU spikes, broken drivers, and broken files. Audio
+2026-12-14T17:04:56.625 +51.27s  [tv 51.27s] mpv warn cplayer: position will not match to the video (see A-V status field).
+2026-12-14T17:04:56.625 +51.27s  [tv 51.27s] mpv warn cplayer: Consider trying `--profile=fast` and/or `--hwdec=auto-safe` as they may help.
+2026-12-14T17:04:56.625 +51.27s  [tv 51.27s] mpv warn cplayer: 
