@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -284,7 +285,10 @@ class Updater extends ChangeNotifier {
       await file.delete().catchError((_) => file);
       throw Exception(tr('Could not verify the update (no checksum published)'));
     }
-    final actual = (await sha256.bind(file.openRead()).first).toString();
+    // Hashing a ~50 MB APK takes a moment: do it off the UI thread.
+    final path = file.path;
+    final actual = await Isolate.run(
+        () async => (await sha256.bind(File(path).openRead()).first).toString());
     if (actual != expected) {
       await file.delete().catchError((_) => file);
       throw Exception(tr('The downloaded update failed verification and was deleted'));

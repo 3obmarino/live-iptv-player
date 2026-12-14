@@ -76,11 +76,12 @@ class AppState extends ChangeNotifier {
       channels = demoChannels();
       _epgRaw = demoEpg(channels);
       _applyShift();
-      if (!_bg) LogoCache.prefetch(channels.map((c) => c.logo));
+      _prefetchLogos();
       notifyListeners();
       return;
     }
     final j = await Store.readJson('state.json');
+    var needsSave = false;
     if (j is Map<String, dynamic>) {
       final sj = j['settings'];
       if (sj is Map) settings = Settings.fromJson(sj.cast<String, dynamic>());
@@ -90,17 +91,27 @@ class AppState extends ChangeNotifier {
         profiles = [
           for (final p in pl) Profile.fromJson((p as Map).cast<String, dynamic>())
         ];
+        // Login fields still in the plain file (older versions, or a secure
+        // store that failed last time): save() below moves them out.
+        const secretKeys = ['username', 'password', 'm3uUrl', 'customEpgUrl', 'playlistEpgUrl'];
+        needsSave = pl.any((p) => p is Map && secretKeys.any(p.containsKey));
       }
       activeId = j['active'] as String?;
     }
     // Login details live in the OS-encrypted store. Older versions kept them
     // in state.json: those are migrated by the save() below.
+    // Index the logo cache off the UI thread while the rest loads.
+    if (!background) unawaited(LogoCache.init());
     for (final p in profiles) {
       final sec = await SecretStore.read(p.id);
       if (sec != null) p.applySecrets(sec);
     }
-    if (active == null && profiles.isNotEmpty) activeId = profiles.first.id;
-    await save();
+    if (active == null && profiles.isNotEmpty) {
+      activeId = profiles.first.id;
+      needsSave = true;
+    }
+    // Only write state.json when something was migrated or fixed above.
+    if (needsSave) await save();
     // The background job loads the (large) channel list and guide only when
     // there is something to refresh: see backgroundRefresh().
     if (!background) {
@@ -135,6 +146,14 @@ class AppState extends ChangeNotifier {
   /// closed: refreshes the channel list and the TV guide when they are due,
   /// exactly as the app itself would.
   Future<void> backgroundRefresh() async {
+    try {
+      await _backgroundRefresh();
+    } finally {
+      await Diag.flush(); // the background process may end right after
+    }
+  }
+
+  Future<void> _backgroundRefresh() async {
     await init(background: true);
     try {
       final f = Store.file(_aliveFile);
@@ -174,22 +193,26 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    final cj = await Store.readJson('channels_${p.id}.json');
-    if (cj is Map<String, dynamic>) {
-      categories = [
-        for (final c in (cj['categories'] as List? ?? const []))
-          Category.fromJson((c as Map).cast<String, dynamic>())
-      ];
-      channels = [
-        for (final c in (cj['channels'] as List? ?? const []))
-          Channel.fromJson((c as Map).cast<String, dynamic>())
-      ];
-    }
-    if (!_bg) LogoCache.prefetch(channels.map((c) => c.logo));
+    final saved = await readChannelCache(Store.file('channels_${p.id}.json').path);
+    categories = saved.categories;
+    channels = saved.channels;
+    _prefetchLogos();
     final cached = await readEpgCache(Store.file('epg_${p.id}.json').path);
     if (cached != null) _epgRaw = cached;
     _applyShift();
     notifyListeners();
+  }
+
+  /// Logos of favourites and recently watched channels at once, the rest
+  /// of the list a little later (see LogoCache.prefetch).
+  void _prefetchLogos() {
+    if (_bg) return;
+    final fav = active?.favorites ?? const <String>{};
+    LogoCache.prefetch(channels.map((c) => c.logo), first: [
+      for (final c in recentChannels) c.logo,
+      for (final c in channels)
+        if (fav.contains(c.id)) c.logo,
+    ]);
   }
 
   void _applyShift() {
@@ -238,6 +261,7 @@ class AppState extends ChangeNotifier {
       L10n.setting = settings.language;
     }
     var n = 0;
+    _touch();
     for (final raw in j['profiles'] as List) {
       final p = Profile.fromJson((raw as Map).cast<String, dynamic>());
       final i = profiles.indexWhere((x) => x.id == p.id);
@@ -275,6 +299,7 @@ class AppState extends ChangeNotifier {
     backgrounded = v;
     LogoCache.paused = v;
     Diag.log(v ? '[app] in background: pausing work' : '[app] back in front');
+    if (v) unawaited(Diag.flush());
     if (!v) _tick();
   }
 
@@ -365,14 +390,12 @@ class AppState extends ChangeNotifier {
       if (!p.isXtream) p.playlistEpgUrl = r.epgUrl;
       if (addIfValid) await addOrUpdateProfile(p);
       p.channelsUpdated = DateTime.now();
-      await Store.writeJson('channels_${p.id}.json', {
-        'categories': [for (final c in r.categories) c.toJson()],
-        'channels': [for (final c in r.channels) c.toJson()],
-      });
+      await Store.writeString(
+          'channels_${p.id}.json', await encodeChannelCache(r.categories, r.channels));
       if (p.id == activeId) {
         categories = r.categories;
         channels = r.channels;
-        if (!_bg) LogoCache.prefetch(channels.map((c) => c.logo));
+        _prefetchLogos();
         // Channel list changed: rebuild the EPG lookup memo.
         _applyShift();
       }
@@ -453,6 +476,7 @@ class AppState extends ChangeNotifier {
   // ---------------------------------------------------------------- profiles
 
   Future<void> addOrUpdateProfile(Profile p) async {
+    _touch();
     final i = profiles.indexWhere((x) => x.id == p.id);
     if (i >= 0) {
       profiles[i] = p;
@@ -465,12 +489,14 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> profileChanged(Profile p) async {
+    _touch();
     await save();
     notifyListeners();
   }
 
   Future<void> deleteProfile(Profile p) async {
     profiles.removeWhere((x) => x.id == p.id);
+    _touch();
     await SecretStore.delete(p.id);
     await Store.delete('channels_${p.id}.json');
     await Store.delete('epg_${p.id}.json');
@@ -494,19 +520,54 @@ class AppState extends ChangeNotifier {
     refreshChannels(p, silent: true);
   }
 
-  /// The category a profile opens on: the first favourite category, else
-  /// the first category that has channels. Null when nothing is loaded yet.
-  String? firstCategoryId() {
+  // ----------------------------------------------- derived lists (cached)
+
+  /// Bumped when favourite categories, recents or the profiles change.
+  /// Together with the identity of [channels], [categories] and [active]
+  /// it decides when the cached lists below must be worked out again, so
+  /// screens can ask for them on every build without walking every channel.
+  int _rev = 0;
+  void _touch() => _rev++;
+  Object? _memoKey;
+  List<Category> _catsWithChannels = const [];
+  List<Category> _catsFavFirst = const [];
+  List<Channel> _recent = const [];
+
+  void _memo() {
+    final key = (channels, categories, active, _rev);
+    if (key == _memoKey) return;
+    _memoKey = key;
     final counts = <String, int>{};
     for (final c in channels) {
       counts[c.categoryId] = (counts[c.categoryId] ?? 0) + 1;
     }
+    _catsWithChannels = categories.where((c) => (counts[c.id] ?? 0) > 0).toList();
     final favCats = active?.favoriteCategories ?? const <String>{};
-    final withChannels = categories.where((c) => (counts[c.id] ?? 0) > 0).toList();
-    for (final c in withChannels) {
+    _catsFavFirst = List.of(_catsWithChannels)
+      ..sort((a, b) =>
+          (favCats.contains(a.id) ? 0 : 1).compareTo(favCats.contains(b.id) ? 0 : 1));
+    final byId = {for (final c in channels) c.id: c};
+    _recent = [
+      for (final id in active?.recents ?? const <String>[])
+        if (byId[id] != null) byId[id]!
+    ];
+  }
+
+  /// Categories that have channels, favourite categories first.
+  List<Category> get categoriesFavFirst {
+    _memo();
+    return _catsFavFirst;
+  }
+
+  /// The category a profile opens on: the first favourite category, else
+  /// the first category that has channels. Null when nothing is loaded yet.
+  String? firstCategoryId() {
+    _memo();
+    final favCats = active?.favoriteCategories ?? const <String>{};
+    for (final c in _catsWithChannels) {
       if (favCats.contains(c.id)) return c.id;
     }
-    return withChannels.isEmpty ? null : withChannels.first.id;
+    return _catsWithChannels.isEmpty ? null : _catsWithChannels.first.id;
   }
 
   // ------------------------------------------------------ favourites/recents
@@ -528,6 +589,7 @@ class AppState extends ChangeNotifier {
     final p = active;
     if (p == null) return;
     if (!p.favoriteCategories.remove(id)) p.favoriteCategories.add(id);
+    _touch();
     notifyListeners();
     save();
   }
@@ -538,15 +600,14 @@ class AppState extends ChangeNotifier {
     p.recents.remove(c.id);
     p.recents.insert(0, c.id);
     if (p.recents.length > 30) p.recents.removeRange(30, p.recents.length);
+    _touch();
     save();
   }
 
+  /// Recently watched channels that are in the current list (cached).
   List<Channel> get recentChannels {
-    final byId = {for (final c in channels) c.id: c};
-    return [
-      for (final id in active?.recents ?? const <String>[])
-        if (byId[id] != null) byId[id]!
-    ];
+    _memo();
+    return _recent;
   }
 
   String streamUrlFor(Channel c) =>

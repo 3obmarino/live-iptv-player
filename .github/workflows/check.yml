@@ -1,0 +1,28 @@
+name: Check (analyze + test)
+
+# Runs on work branches (not main) before they are merged: flutter analyze and
+# the parsing tests. No builds, no release.
+on:
+  push:
+    branches-ignore: [main, ui-test-shots]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: '3.24.5'
+          cache: true
+      - run: flutter pub get
+      - name: flutter analyze
+        run: flutter analyze
+      - name: flutter test
+        if: always()
+        run: flutter test test/parsing_test.dart

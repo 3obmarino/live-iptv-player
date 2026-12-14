@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -49,18 +51,72 @@ Map<String, String> _headers(String ua) =>
 
 String _str(Object? v) => v == null ? '' : '$v'.trim();
 
-Future<dynamic> _getJson(Uri uri, Map<String, String> headers) async {
-  final r = await http
-      .get(uri, headers: headers)
-      .timeout(const Duration(seconds: 60));
+/// Downloads [uri] and returns the body (HTTP 200 only).
+Future<Uint8List> _getBytes(http.Client client, Uri uri, Map<String, String> headers,
+    {Duration timeout = const Duration(seconds: 60)}) async {
+  final r = await client.get(uri, headers: headers).timeout(timeout);
   if (r.statusCode != 200) {
     throw ApiException(tr('The server responded with HTTP {c}', {'c': r.statusCode}));
   }
+  return r.bodyBytes;
+}
+
+/// Decodes a JSON body; [_invalid] when it is not JSON. Pure Dart, so it
+/// can run in an isolate (no translations there: the caller adds the text).
+Object? _decodeJson(Uint8List bytes) {
   try {
-    return jsonDecode(utf8.decode(r.bodyBytes, allowMalformed: true));
+    return jsonDecode(utf8.decode(bytes, allowMalformed: true));
   } catch (_) {
-    throw ApiException(tr('The server returned an invalid response'));
+    return _invalid;
   }
+}
+
+const _invalid = #invalidJson;
+
+Future<dynamic> _getJson(http.Client client, Uri uri, Map<String, String> headers) async {
+  final v = _decodeJson(await _getBytes(client, uri, headers));
+  if (v == _invalid) throw ApiException(tr('The server returned an invalid response'));
+  return v;
+}
+
+/// Xtream categories + live streams from the raw response bodies, decoded
+/// and turned into models in an isolate. Null for a body that is not JSON.
+({List<Category>? categories, List<Channel>? channels}) parseXtreamLists(
+    Uint8List catsBody, Uint8List streamsBody) {
+  final cats = _decodeJson(catsBody);
+  final streams = _decodeJson(streamsBody);
+  List<Category>? categories;
+  if (cats != _invalid) {
+    categories = <Category>[];
+    if (cats is List) {
+      for (final c in cats) {
+        if (c is Map) {
+          categories.add(Category(_str(c['category_id']), _str(c['category_name'])));
+        }
+      }
+    }
+  }
+  List<Channel>? channels;
+  if (streams != _invalid) {
+    channels = <Channel>[];
+    if (streams is List) {
+      for (final s in streams) {
+        if (s is! Map) continue;
+        final id = _str(s['stream_id']);
+        if (id.isEmpty) continue;
+        channels.add(Channel(
+          id: id,
+          name: _str(s['name']),
+          logo: _str(s['stream_icon']),
+          epgId: _str(s['epg_channel_id']),
+          categoryId: _str(s['category_id']),
+          added: int.tryParse(_str(s['added'])) ?? 0,
+          number: int.tryParse(_str(s['num'])) ?? 0,
+        ));
+      }
+    }
+  }
+  return (categories: categories, channels: channels);
 }
 
 Future<PlaylistResult> loadXtream(Profile p, String ua) async {
@@ -72,66 +128,92 @@ Future<PlaylistResult> loadXtream(Profile p, String ua) async {
         ...extra,
       });
 
-  final info = await _getJson(api(), h);
-  DateTime? exp;
-  if (info is Map) {
-    final ui = info['user_info'];
-    if (ui is Map) {
-      if (_str(ui['auth']) == '0') {
-        throw ApiException(tr('Login was rejected by the server'));
-      }
-      final e = int.tryParse(_str(ui['exp_date']));
-      if (e != null && e > 0) {
-        exp = DateTime.fromMillisecondsSinceEpoch(e * 1000);
+  // One client for the three requests, so the connection is reused.
+  final client = http.Client();
+  try {
+    final info = await _getJson(client, api(), h);
+    DateTime? exp;
+    if (info is Map) {
+      final ui = info['user_info'];
+      if (ui is Map) {
+        if (_str(ui['auth']) == '0') {
+          throw ApiException(tr('Login was rejected by the server'));
+        }
+        final e = int.tryParse(_str(ui['exp_date']));
+        if (e != null && e > 0) {
+          exp = DateTime.fromMillisecondsSinceEpoch(e * 1000);
+        }
       }
     }
-  }
 
-  final cats = await _getJson(api({'action': 'get_live_categories'}), h);
-  final streams = await _getJson(api({'action': 'get_live_streams'}), h);
-
-  final categories = <Category>[];
-  if (cats is List) {
-    for (final c in cats) {
-      if (c is Map) {
-        categories.add(Category(_str(c['category_id']), _str(c['category_name'])));
-      }
+    // Categories and streams at the same time; decoding the (often large)
+    // stream list happens off the UI thread.
+    final bodies = await Future.wait([
+      _getBytes(client, api({'action': 'get_live_categories'}), h),
+      _getBytes(client, api({'action': 'get_live_streams'}), h),
+    ]);
+    final catsBody = bodies[0], streamsBody = bodies[1];
+    final r = await Isolate.run(() => parseXtreamLists(catsBody, streamsBody));
+    final categories = r.categories, channels = r.channels;
+    if (categories == null || channels == null) {
+      throw ApiException(tr('The server returned an invalid response'));
     }
+    if (channels.isEmpty) throw ApiException(tr('No live channels were returned'));
+    return PlaylistResult(categories, channels, expDate: exp);
+  } finally {
+    client.close();
   }
-  final channels = <Channel>[];
-  if (streams is List) {
-    for (final s in streams) {
-      if (s is! Map) continue;
-      final id = _str(s['stream_id']);
-      if (id.isEmpty) continue;
-      channels.add(Channel(
-        id: id,
-        name: _str(s['name']),
-        logo: _str(s['stream_icon']),
-        epgId: _str(s['epg_channel_id']),
-        categoryId: _str(s['category_id']),
-        added: int.tryParse(_str(s['added'])) ?? 0,
-        number: int.tryParse(_str(s['num'])) ?? 0,
-      ));
-    }
-  }
-  if (channels.isEmpty) throw ApiException(tr('No live channels were returned'));
-  return PlaylistResult(categories, channels, expDate: exp);
 }
 
 Future<PlaylistResult> loadM3u(Profile p, String ua) async {
-  final r = await http
-      .get(Uri.parse(p.m3uUrl.trim()), headers: _headers(ua))
-      .timeout(const Duration(seconds: 120));
-  if (r.statusCode != 200) {
-    throw ApiException(tr('The server responded with HTTP {c}', {'c': r.statusCode}));
+  final client = http.Client();
+  final Uint8List body;
+  try {
+    body = await _getBytes(client, Uri.parse(p.m3uUrl.trim()), _headers(ua),
+        timeout: const Duration(seconds: 120));
+  } finally {
+    client.close();
   }
-  final result = parseM3u(utf8.decode(r.bodyBytes, allowMalformed: true));
+  final result =
+      await Isolate.run(() => parseM3u(utf8.decode(body, allowMalformed: true)));
   if (result.channels.isEmpty) {
     throw ApiException(tr('No live channels found in the playlist'));
   }
   return result;
 }
+
+/// Reads the saved channel list (channels_<id>.json) in an isolate.
+/// Returns empty lists when the file is missing or unreadable, like before.
+Future<({List<Category> categories, List<Channel> channels})> readChannelCache(String path) =>
+    Isolate.run(() async {
+      final f = File(path);
+      Object? cj;
+      if (await f.exists()) {
+        try {
+          cj = jsonDecode(await f.readAsString());
+        } catch (_) {}
+      }
+      if (cj is! Map<String, dynamic>) {
+        return (categories: <Category>[], channels: <Channel>[]);
+      }
+      return (
+        categories: [
+          for (final c in (cj['categories'] as List? ?? const []))
+            Category.fromJson((c as Map).cast<String, dynamic>())
+        ],
+        channels: [
+          for (final c in (cj['channels'] as List? ?? const []))
+            Channel.fromJson((c as Map).cast<String, dynamic>())
+        ],
+      );
+    });
+
+/// The JSON text of channels_<id>.json, encoded in an isolate.
+Future<String> encodeChannelCache(List<Category> categories, List<Channel> channels) =>
+    Isolate.run(() => jsonEncode({
+          'categories': [for (final c in categories) c.toJson()],
+          'channels': [for (final c in channels) c.toJson()],
+        }));
 
 final _attrRe = RegExp(r'([A-Za-z0-9_-]+)="([^"]*)"');
 

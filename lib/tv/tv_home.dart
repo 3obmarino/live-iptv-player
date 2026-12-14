@@ -138,15 +138,8 @@ class _TvHomeState extends State<TvHome> {
   }
 
   List<_Cat> _cats() {
-    final s = AppState.I;
-    final counts = <String, int>{};
-    for (final c in s.channels) {
-      counts[c.categoryId] = (counts[c.categoryId] ?? 0) + 1;
-    }
-    final favCats = s.active?.favoriteCategories ?? const <String>{};
-    final cats = s.categories.where((c) => (counts[c.id] ?? 0) > 0).toList()
-      ..sort((a, b) =>
-          (favCats.contains(a.id) ? 0 : 1).compareTo(favCats.contains(b.id) ? 0 : 1));
+    // Counted and sorted once in AppState, not on every build/key press.
+    final cats = AppState.I.categoriesFavFirst;
     return [
       _Cat('__search__',
           _searchQuery.isEmpty ? tr('Search') : tr('Search: {q}', {'q': _searchQuery})),
