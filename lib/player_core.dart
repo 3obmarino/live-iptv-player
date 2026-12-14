@@ -64,18 +64,6 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
     _ready = _configure();
   }
 
-  /// Stops the stream and frees mpv, its decoder and the video surface.
-  void _release() {
-    if (_released) return;
-    _released = true;
-    for (final s in _subs) {
-      s.cancel();
-    }
-    _subs.clear();
-    final p = player;
-    p.stop().catchError((_) {}).whenComplete(() => p.dispose().catchError((_) {}));
-  }
-
   Channel? channel;
   bool playing = false;
   String? status;
@@ -165,11 +153,10 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
     });
   }
 
-  /// Leaving the app (HOME): stop everything that could start the stream
-  /// again, and on Android free the player completely, so nothing keeps
-  /// playing, downloading or holding a hardware decoder while another app
-  /// (HBO Max, TV 2 Play ...) needs it. On return the player is made anew
-  /// and the channel starts again.
+  /// Leaving the app (HOME): stop the stream and everything that could start
+  /// it again (watchdog, retries, error handling, a channel still opening),
+  /// so nothing keeps playing or downloading while another app (HBO Max,
+  /// TV 2 Play ...) is in front. On return the channel starts again.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
@@ -177,12 +164,10 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
       _background = true;
       _retryTimer?.cancel();
       _startTimer?.cancel();
-      if (Platform.isAndroid) {
-        Diag.log('[tv] app in background: releasing the player');
-        _release();
-      } else {
-        player.stop();
-      }
+      // Stopping ends the download and frees mpv's decoder and buffers.
+      // (Disposing the whole player here left a black picture on return.)
+      Diag.log('[tv] app in background: stopping the player');
+      player.stop();
     } else if (state == AppLifecycleState.resumed && _background) {
       _background = false;
       if (_released && !_disposed) {

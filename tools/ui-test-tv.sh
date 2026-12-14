@@ -80,7 +80,7 @@ key KEYCODE_DPAD_DOWN 1
 key KEYCODE_HOME 25
 adb root >/dev/null 2>&1 || true; sleep 3
 adb shell cat "/data/data/$PKG/files/player-log.txt" > "$OUT/player_log_bg.txt" 2>/dev/null || true
-AFTER=$(awk '/app in background/{f=1;next} f' "$OUT/player_log_bg.txt" | grep -E "open channel|retry|reopening" || true)
+AFTER=$(awk '/app in background/{buf=""; f=1; next} f{buf=buf $0 "\n"} END{printf "%s", buf}' "$OUT/player_log_bg.txt" | grep -E "open channel|retry|reopening" || true)
 if grep -q "app in background" "$OUT/player_log_bg.txt" && [ -z "$AFTER" ]; then
   echo "BACKGROUND_QUIET=ok" | tee "$OUT/bg_check.txt"
 else
