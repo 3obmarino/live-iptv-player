@@ -207,7 +207,7 @@ jobs:
           sed -i 's|android:label="live_tv_player"|android:label="LiveTV Player"|' $M
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
           cp -r branding/android/mipmap-* branding/android/drawable-* android/app/src/main/res/
-          bash tools/android-native.sh
+          bash tools/android-native.sh --tv
           cat $M
 
       - name: Signing key (from the ANDROID_KEYSTORE_B64 secret)
