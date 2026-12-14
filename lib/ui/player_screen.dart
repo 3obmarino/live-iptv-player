@@ -135,7 +135,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   void _watchStart() {
     _startTimer?.cancel();
     _startTimer = Timer(const Duration(seconds: 8), () {
-      if (mounted && !streamStarted(_player)) {
+      if (mounted && !_wasBackgrounded && !streamStarted(_player)) {
         Diag.log('[p$_playerGen] nothing started after 8 s: reopening');
         _scheduleRetry('No picture or sound');
       }
@@ -168,7 +168,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   }
 
   void _onError(String e) {
-    if (!mounted) return;
+    if (!mounted || _wasBackgrounded) return;
     // mpv reports harmless errors while a stream plays fine; only a stream
     // that never started (no picture size, no sound format) needs a retry.
     if (streamStarted(_player)) return;
@@ -177,7 +177,8 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   }
 
   void _scheduleRetry(String reason) {
-    if (!mounted) return;
+    // Never start the stream again while another app is in front.
+    if (!mounted || _wasBackgrounded) return;
     if (_retries >= 5) {
       setState(() {
         _failed = true;
@@ -190,7 +191,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     Diag.log('[p$_playerGen] retry $_retries after: $reason');
     _retryTimer?.cancel();
     _retryTimer = Timer(Duration(seconds: 2 * _retries), () {
-      if (mounted) {
+      if (mounted && !_wasBackgrounded) {
         Diag.log('[p$_playerGen] retry $_retries');
         _player.open(Media(AppState.I.streamUrlFor(_channel)));
         _watchStart();
@@ -299,6 +300,8 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
       if (!_wasBackgrounded) {
         _wasBackgrounded = true;
         _retryTimer?.cancel();
+        _startTimer?.cancel();
+        Diag.log('[p$_playerGen] app in background: stopping');
         _player.stop();
       }
     } else if (state == AppLifecycleState.resumed && _wasBackgrounded) {

@@ -31,14 +31,14 @@ class RefreshJob : JobService() {
                     .setMethodCallHandler { call, result ->
                         if (call.method == "done") {
                             result.success(null)
-                            finish(params)
+                            finish(params, e)
                         } else result.notImplemented()
                     }
                 e.dartExecutor.executeDartEntrypoint(
                     DartExecutor.DartEntrypoint(loader.findAppBundlePath(), "backgroundMain")
                 )
-                // safety net
-                Handler(Looper.getMainLooper()).postDelayed({ finish(params) }, 9 * 60 * 1000L)
+                // Safety net: ends this run (and only this run) after 9 minutes.
+                Handler(Looper.getMainLooper()).postDelayed({ finish(params, e) }, 9 * 60 * 1000L)
             } catch (e: Exception) {
                 jobFinished(params, false)
             }
@@ -46,8 +46,9 @@ class RefreshJob : JobService() {
         return true
     }
 
-    private fun finish(params: JobParameters) {
+    private fun finish(params: JobParameters, run: FlutterEngine) {
         val e = engine ?: return
+        if (e !== run) return // an older run's timer: not this one
         engine = null
         try {
             e.destroy()

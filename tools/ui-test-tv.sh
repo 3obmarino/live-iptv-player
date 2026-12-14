@@ -73,6 +73,22 @@ key KEYCODE_HOME 6
 adb shell am start -n "$PKG/.MainActivity" >/dev/null; sleep 12
 shot E1_resumed_a; sleep 3; shot E2_resumed_b
 
+# H: zap and leave with HOME at once: nothing may start the stream again
+# while the app is in the background (it used to retry and play hidden).
+fresh
+key KEYCODE_DPAD_DOWN 1
+key KEYCODE_HOME 25
+adb root >/dev/null 2>&1 || true; sleep 3
+adb shell cat "/data/data/$PKG/files/player-log.txt" > "$OUT/player_log_bg.txt" 2>/dev/null || true
+AFTER=$(awk '/app in background/{f=1;next} f' "$OUT/player_log_bg.txt" | grep -E "open channel|retry|reopening" || true)
+if grep -q "app in background" "$OUT/player_log_bg.txt" && [ -z "$AFTER" ]; then
+  echo "BACKGROUND_QUIET=ok" | tee "$OUT/bg_check.txt"
+else
+  echo "BACKGROUND_QUIET=failed" | tee "$OUT/bg_check.txt"; echo "$AFTER" >> "$OUT/bg_check.txt"
+fi
+adb shell am start -n "$PKG/.MainActivity" >/dev/null; sleep 12
+shot H1_back_after_zap_home; sleep 3; shot H2_back_after_zap_home_b
+
 # G: Search from the sidebar: type in the Android text field, Enter
 fresh
 key KEYCODE_BACK 3; key KEYCODE_BACK 3          # guide, then sidebar

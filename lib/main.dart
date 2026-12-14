@@ -14,6 +14,7 @@ import 'ui/live_screen.dart';
 import 'ui/profiles_screen.dart';
 import 'tv/tv_home.dart';
 import 'updater.dart';
+import 'voice.dart';
 import 'window_state.dart';
 import 'ui/release_notes.dart';
 import 'l10n.dart';
@@ -128,6 +129,8 @@ class _RootGateState extends State<RootGate> with WidgetsBindingObserver {
     if (Platform.isAndroid) {
       if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
         AppState.I.setBackgrounded(true);
+        // Close the microphone at once if a voice search was running.
+        if (Voice.state.value.isNotEmpty) Voice.cancel();
       } else if (state == AppLifecycleState.resumed) {
         AppState.I.setBackgrounded(false);
       }

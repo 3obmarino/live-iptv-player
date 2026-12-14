@@ -81,15 +81,29 @@ class _TvHomeState extends State<TvHome> {
     Reminders.I.addListener(_refresh);
     Updater.I.addListener(_refresh);
     _clock = Timer.periodic(const Duration(seconds: 30), (_) => _refresh());
-    final st = _core.player.stream;
-    _subs.add(st.videoParams.listen((_) => _refresh()));
-    _subs.add(st.audioParams.listen((_) => _refresh()));
-    _subs.add(st.track.listen((_) => _refresh()));
+    _attachPlayer();
     WidgetsBinding.instance.addPostFrameCallback((_) => _onState());
   }
 
   void _refresh() {
+    // The player is made anew after the app was in the background.
+    if (_playerGen != _core.generation) _attachPlayer();
     if (mounted) setState(() {});
+  }
+
+  int _playerGen = -1;
+
+  /// Quality badges and tracks follow the current player.
+  void _attachPlayer() {
+    for (final x in _subs) {
+      x.cancel();
+    }
+    _subs.clear();
+    _playerGen = _core.generation;
+    final st = _core.player.stream;
+    _subs.add(st.videoParams.listen((_) => _refresh()));
+    _subs.add(st.audioParams.listen((_) => _refresh()));
+    _subs.add(st.track.listen((_) => _refresh()));
   }
 
   void _onState() {
@@ -601,7 +615,10 @@ class _TvHomeState extends State<TvHome> {
                   },
                   child: ColoredBox(
                     color: Colors.black,
-                    child: Video(controller: _core.controller, controls: NoVideoControls),
+                    child: Video(
+                        key: ValueKey(_core.generation),
+                        controller: _core.controller,
+                        controls: NoVideoControls),
                   ),
                 ),
               ),

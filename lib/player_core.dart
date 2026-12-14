@@ -15,20 +15,41 @@ import 'l10n.dart';
 class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
   PlayerCore() {
     WidgetsBinding.instance.addObserver(this);
-    player = newPlayer();
-    controller = VideoController(player, configuration: videoConfig());
-    attachPlayerLog(player, controller, _subs, 'tv');
-    _subs.add(player.stream.error.listen(_onError));
-    _subs.add(player.stream.completed.listen((done) {
+    _create();
+  }
+
+  /// The current mpv player and its video output. On Android both are
+  /// released while another app is in front and made anew on return, so
+  /// [generation] changes: screens re-attach to [player] and rebuild the
+  /// Video widget when it does.
+  late Player player;
+  late VideoController controller;
+  int generation = 0;
+  final List<StreamSubscription<dynamic>> _subs = [];
+  late Future<void> _ready;
+  bool _released = false;
+
+  /// True while another app is in front: nothing may (re)start playback.
+  bool _background = false;
+
+  void _create() {
+    generation++;
+    _released = false;
+    final p = newPlayer();
+    player = p;
+    controller = VideoController(p, configuration: videoConfig());
+    attachPlayerLog(p, controller, _subs, 'tv');
+    _subs.add(p.stream.error.listen(_onError));
+    _subs.add(p.stream.completed.listen((done) {
       if (done) _scheduleRetry('The stream ended');
     }));
-    _subs.add(player.stream.playing.listen((p) {
-      playing = p;
+    _subs.add(p.stream.playing.listen((v) {
+      playing = v;
       notifyListeners();
     }));
     // The stream really runs once a picture size or sound format is known.
     void started(_) {
-      if (!streamStarted(player)) return;
+      if (!streamStarted(p)) return;
       _startTimer?.cancel();
       if (_retries != 0 || status != null || failed || loading) {
         _retries = 0;
@@ -38,15 +59,22 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
         notifyListeners();
       }
     }
-    _subs.add(player.stream.width.listen(started));
-    _subs.add(player.stream.audioParams.listen(started));
+    _subs.add(p.stream.width.listen(started));
+    _subs.add(p.stream.audioParams.listen(started));
     _ready = _configure();
   }
 
-  late final Player player;
-  late final VideoController controller;
-  final List<StreamSubscription<dynamic>> _subs = [];
-  late final Future<void> _ready;
+  /// Stops the stream and frees mpv, its decoder and the video surface.
+  void _release() {
+    if (_released) return;
+    _released = true;
+    for (final s in _subs) {
+      s.cancel();
+    }
+    _subs.clear();
+    final p = player;
+    p.stop().catchError((_) {}).whenComplete(() => p.dispose().catchError((_) {}));
+  }
 
   Channel? channel;
   bool playing = false;
@@ -60,12 +88,15 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _startTimer;
   bool _disposed = false;
 
+  bool get _mayPlay => !_disposed && !_background && !_released;
+
   Future<void> _configure() => tuneForLive(player);
 
   Future<void> play(Channel c) async {
+    channel = c; // remembered, so it starts again on return
+    final gen = generation;
     await _ready;
-    if (_disposed) return;
-    channel = c;
+    if (!_mayPlay || gen != generation) return;
     Diag.log('[tv] open channel #${c.number} "${c.name}"');
     AppState.I.addRecent(c);
     _retryTimer?.cancel();
@@ -75,6 +106,12 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
     loading = true;
     notifyListeners();
     await player.open(Media(AppState.I.streamUrlFor(c)));
+    if (!_mayPlay || gen != generation) {
+      // The app went to the background while the channel was opening.
+      Diag.log('[tv] left the app while opening: not playing');
+      if (!_released) player.stop().catchError((_) {});
+      return;
+    }
     _watchStart();
   }
 
@@ -84,7 +121,7 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
   void _watchStart() {
     _startTimer?.cancel();
     _startTimer = Timer(const Duration(seconds: 10), () {
-      if (!_disposed && channel != null && !streamStarted(player)) {
+      if (_mayPlay && channel != null && !streamStarted(player)) {
         Diag.log('[tv] nothing started after 10 s: reopening');
         _scheduleRetry('No picture or sound');
       }
@@ -97,6 +134,7 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _onError(String e) {
+    if (!_mayPlay) return;
     // mpv reports harmless errors while a stream plays fine; only a stream
     // that never started (no picture size, no sound format) needs a retry.
     if (streamStarted(player)) return;
@@ -105,7 +143,7 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _scheduleRetry(String reason) {
-    if (_disposed || channel == null) return;
+    if (!_mayPlay || channel == null) return;
     if (_retries >= 5) {
       failed = true;
       loading = false;
@@ -117,30 +155,40 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
     Diag.log('[tv] retry $_retries after: $reason');
     notifyListeners();
     _retryTimer?.cancel();
+    final gen = generation;
     _retryTimer = Timer(Duration(seconds: 2 * _retries), () {
       final c = channel;
-      if (!_disposed && c != null) {
+      if (_mayPlay && gen == generation && c != null) {
         player.open(Media(AppState.I.streamUrlFor(c)));
         _watchStart();
       }
     });
   }
 
-  /// Leaving the app (HOME) destroys the video surface on Android TV. Stop
-  /// the stream and restart the channel on return, so the picture never
-  /// stays frozen on the old surface.
-  bool _wasBackgrounded = false;
-
+  /// Leaving the app (HOME): stop everything that could start the stream
+  /// again, and on Android free the player completely, so nothing keeps
+  /// playing, downloading or holding a hardware decoder while another app
+  /// (HBO Max, TV 2 Play ...) needs it. On return the player is made anew
+  /// and the channel starts again.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
-      if (!_wasBackgrounded && channel != null) {
-        _wasBackgrounded = true;
-        _retryTimer?.cancel();
+      if (_background || _disposed) return;
+      _background = true;
+      _retryTimer?.cancel();
+      _startTimer?.cancel();
+      if (Platform.isAndroid) {
+        Diag.log('[tv] app in background: releasing the player');
+        _release();
+      } else {
         player.stop();
       }
-    } else if (state == AppLifecycleState.resumed && _wasBackgrounded) {
-      _wasBackgrounded = false;
+    } else if (state == AppLifecycleState.resumed && _background) {
+      _background = false;
+      if (_released && !_disposed) {
+        _create();
+        notifyListeners();
+      }
       retry();
     }
   }
@@ -149,12 +197,15 @@ class PlayerCore extends ChangeNotifier with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _disposed = true;
-    for (final s in _subs) {
-      s.cancel();
-    }
     _retryTimer?.cancel();
     _startTimer?.cancel();
-    player.dispose();
+    if (!_released) {
+      for (final s in _subs) {
+        s.cancel();
+      }
+      _released = true;
+      player.dispose();
+    }
     super.dispose();
   }
 }

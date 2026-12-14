@@ -73,8 +73,9 @@ class LogoCache {
     }
   }
 
-  /// The most logos kept on disk; older ones are removed at start-up.
-  static const _maxFiles = 3000;
+  /// The most logos kept on disk (about 15-40 MB); older ones are removed at
+  /// start-up.
+  static const _maxFiles = 1500;
 
   /// Removes the oldest logo files above [_maxFiles] (lists with tens of
   /// thousands of channels would otherwise fill the storage of small TV
