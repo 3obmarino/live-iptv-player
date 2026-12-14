@@ -75,7 +75,10 @@ shot E1_resumed_a; sleep 3; shot E2_resumed_b
 
 # H: zap and leave with HOME at once: nothing may start the stream again
 # while the app is in the background (it used to retry and play hidden).
+# Two zaps land on channel 3 (the demo's channel 2 test stream never loads
+# on the emulator, so a spinner there would say nothing about the app).
 fresh
+key KEYCODE_DPAD_DOWN 1
 key KEYCODE_DPAD_DOWN 1
 key KEYCODE_HOME 25
 adb root >/dev/null 2>&1 || true; sleep 3
@@ -88,6 +91,12 @@ else
 fi
 adb shell am start -n "$PKG/.MainActivity" >/dev/null; sleep 12
 shot H1_back_after_zap_home; sleep 3; shot H2_back_after_zap_home_b
+adb shell cat "/data/data/$PKG/files/player-log.txt" > "$OUT/player_log_resume.txt" 2>/dev/null || true
+if awk '/app in background/{buf=""; f=1; next} f{buf=buf $0 "\n"} END{printf "%s", buf}' "$OUT/player_log_resume.txt" | grep -q "open channel"; then
+  echo "RESUME_OPENS=ok" | tee -a "$OUT/bg_check.txt"
+else
+  echo "RESUME_OPENS=failed" | tee -a "$OUT/bg_check.txt"
+fi
 
 # G: Search from the sidebar: type in the Android text field, Enter
 fresh
