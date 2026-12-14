@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'storage.dart';
+import 'updater.dart' show kTvBuild;
 
 /// Android: open Live TV automatically when the device starts (for TV boxes
 /// and signage screens). The native BootReceiver looks for the flag file.
@@ -15,7 +16,9 @@ class Autostart extends ChangeNotifier with WidgetsBindingObserver {
   static final Autostart I = Autostart._();
 
   static const _ch = MethodChannel('livetv/boot');
-  static bool get supported => Platform.isAndroid;
+  /// Google TV app only: the phone APK has no "Display over other apps"
+  /// permission (see tools/android-native.sh).
+  static bool get supported => Platform.isAndroid && kTvBuild;
 
   File get _flag => Store.file('autostart_on_boot');
 
